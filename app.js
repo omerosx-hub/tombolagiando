@@ -1,9 +1,7 @@
-// Import the functions you need from the SDKs you need
-import { initializeApp } from "firebase/app";
-// TODO: Add SDKs for Firebase products that you want to use
-// https://firebase.google.com/docs/web/setup#available-libraries
+import { initializeApp } from "https://gstatic.com";
+import { getDatabase, ref, set, onValue } from "https://gstatic.com";
 
-// Your web app's Firebase configuration
+// La tua configurazione Firebase
 const firebaseConfig = {
   apiKey: "AIzaSyBi5VF3m3B0kV4y8B1PEDzQiRxHZYJvCFE",
   authDomain: "tombola-giando.firebaseapp.com",
@@ -14,10 +12,9 @@ const firebaseConfig = {
   appId: "1:719954845082:web:0ce419a5f1a8f2cb6aee23"
 };
 
-
 // Inizializza Firebase
-firebase.initializeApp(firebaseConfig);
-const db = firebase.database();
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
 
 let roomCode = "";
 let drawnNumbers = [];
@@ -25,10 +22,11 @@ let drawnNumbers = [];
 // Sintesi Vocale (Web Speech API)
 function speakNumber(num, isPlayer = false) {
     const toggleId = isPlayer ? 'player-voice-enabled' : 'voice-enabled';
-    if (!document.getElementById(toggleId).checked) return;
+    const toggle = document.getElementById(toggleId);
+    if (!toggle || !toggle.checked) return;
     
     if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel(); // Ferma eventuali letture precedenti
+        window.speechSynthesis.cancel();
         const utterance = new SpeechSynthesisUtterance(num.toString());
         utterance.lang = 'it-IT';
         utterance.rate = 0.95;
@@ -37,7 +35,7 @@ function speakNumber(num, isPlayer = false) {
 }
 
 // --- LOGICA TABELLONE (HOST) ---
-function startHost() {
+window.startHost = function() {
     roomCode = document.getElementById('room-code').value.trim().toUpperCase();
     if (!roomCode) return alert("Inserisci un codice stanza!");
 
@@ -46,8 +44,8 @@ function startHost() {
 
     createBoardUI();
 
-    // Ascolta i cambiamenti su Firebase in tempo reale
-    db.ref('rooms/' + roomCode).on('value', (snapshot) => {
+    const roomRef = ref(db, 'rooms/' + roomCode);
+    onValue(roomRef, (snapshot) => {
         const data = snapshot.val() || {};
         drawnNumbers = data.drawn || [];
         const lastNum = data.last || '-';
@@ -55,7 +53,7 @@ function startHost() {
         document.getElementById('host-last-num').innerText = lastNum;
         updateBoardUI();
     });
-}
+};
 
 function createBoardUI() {
     const board = document.getElementById('board');
@@ -72,15 +70,17 @@ function createBoardUI() {
 function updateBoardUI() {
     for (let i = 1; i <= 90; i++) {
         const cell = document.getElementById('cell-' + i);
-        if (drawnNumbers.includes(i)) {
-            cell.classList.add('drawn');
-        } else {
-            cell.classList.remove('drawn');
+        if (cell) {
+            if (drawnNumbers.includes(i)) {
+                cell.classList.add('drawn');
+            } else {
+                cell.classList.remove('drawn');
+            }
         }
     }
 }
 
-function drawNumber() {
+window.drawNumber = function() {
     if (drawnNumbers.length >= 90) return alert("Tutti i numeri sono stati estratti!");
 
     let available = [];
@@ -92,26 +92,25 @@ function drawNumber() {
     const newNum = available[randomIndex];
     drawnNumbers.push(newNum);
 
-    // Salva su Firebase
-    db.ref('rooms/' + roomCode).set({
+    set(ref(db, 'rooms/' + roomCode), {
         drawn: drawnNumbers,
         last: newNum
     });
 
     speakNumber(newNum, false);
-}
+};
 
-function resetGame() {
+window.resetGame = function() {
     if (confirm("Vuoi davvero azzerare il tabellone e iniziare una nuova partita?")) {
-        db.ref('rooms/' + roomCode).set({
+        set(ref(db, 'rooms/' + roomCode), {
             drawn: [],
             last: '-'
         });
     }
-}
+};
 
 // --- LOGICA GIOCATORE (CARTELLA) ---
-function startPlayer() {
+window.startPlayer = function() {
     roomCode = document.getElementById('room-code').value.trim().toUpperCase();
     if (!roomCode) return alert("Inserisci un codice stanza!");
 
@@ -119,10 +118,11 @@ function startPlayer() {
     document.getElementById('player-screen').classList.remove('hidden');
     document.getElementById('display-room').innerText = roomCode;
 
-    generateCard();
+    window.generateCard();
 
     let previousLast = null;
-    db.ref('rooms/' + roomCode + '/last').on('value', (snapshot) => {
+    const lastRef = ref(db, 'rooms/' + roomCode + '/last');
+    onValue(lastRef, (snapshot) => {
         const lastNum = snapshot.val() || '-';
         document.getElementById('player-last-num').innerText = lastNum;
         
@@ -131,16 +131,14 @@ function startPlayer() {
             previousLast = lastNum;
         }
     });
-}
+};
 
-function generateCard() {
+window.generateCard = function() {
     const cardContainer = document.getElementById('player-card');
     cardContainer.innerHTML = '';
 
-    // Matrice 3 righe x 9 colonne
     let grid = Array.from({ length: 3 }, () => Array(9).fill(0));
     
-    // Genera 15 numeri validi (5 per riga)
     for (let r = 0; r < 3; r++) {
         let cols = [0, 1, 2, 3, 4, 5, 6, 7, 8].sort(() => 0.5 - Math.random()).slice(0, 5);
         cols.forEach(c => {
@@ -154,7 +152,6 @@ function generateCard() {
         });
     }
 
-    // Ordina i numeri in verticale per colonna
     for (let c = 0; c < 9; c++) {
         let colNums = [grid[0][c], grid[1][c], grid[2][c]].filter(n => n !== 0).sort((a, b) => a - b);
         let idx = 0;
@@ -165,7 +162,6 @@ function generateCard() {
         }
     }
 
-    // Disegna la cartella
     for (let r = 0; r < 3; r++) {
         for (let c = 0; c < 9; c++) {
             const cell = document.createElement('div');
@@ -180,4 +176,4 @@ function generateCard() {
             cardContainer.appendChild(cell);
         }
     }
-}
+};
