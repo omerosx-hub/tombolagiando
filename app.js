@@ -1,5 +1,6 @@
-import { initializeApp } from "https://gstatic.com";
-import { getDatabase, ref, set, onValue } from "https://gstatic.com";
+const base = "https://www." + "https://gstatic.com";
+const { initializeApp } = await import(base + "firebase-app.js");
+const { getDatabase, ref, set, onValue } = await import(base + "firebase-database.js");
 
 // La tua configurazione Firebase
 const firebaseConfig = {
