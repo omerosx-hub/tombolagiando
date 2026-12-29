@@ -1,13 +1,19 @@
-// INCOLLA QUI LA TUA CONFIGURAZIONE FIREBASE
+// Import the functions you need from the SDKs you need
+import { initializeApp } from "firebase/app";
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
+
+// Your web app's Firebase configuration
 const firebaseConfig = {
-    apiKey: "LA_TUA_API_KEY",
-    authDomain: "TUO_https://firebaseapp.com",
-    databaseURL: "https://TUO_PROGETTO-default-rtdb.europe-west1.firebasedatabase.app",
-    projectId: "TUO_PROGETTO",
-    storageBucket: "TUO_https://appspot.com",
-    messagingSenderId: "123456789",
-    appId: "1:123456789:web:abcdef"
+  apiKey: "AIzaSyBi5VF3m3B0kV4y8B1PEDzQiRxHZYJvCFE",
+  authDomain: "tombola-giando.firebaseapp.com",
+  databaseURL: "https://tombola-giando-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "tombola-giando",
+  storageBucket: "tombola-giando.firebasestorage.app",
+  messagingSenderId: "719954845082",
+  appId: "1:719954845082:web:0ce419a5f1a8f2cb6aee23"
 };
+
 
 // Inizializza Firebase
 firebase.initializeApp(firebaseConfig);
