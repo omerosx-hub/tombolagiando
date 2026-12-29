@@ -13,6 +13,10 @@ const firebaseConfig = {
   appId: "1:719954845082:web:0ce419a5f1a8f2cb6aee23"
 };
 
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+
 let roomCode = "";
 let drawnNumbers = [];
 let playerCards = []; // Salva i numeri di tutte le cartelle del giocatore
