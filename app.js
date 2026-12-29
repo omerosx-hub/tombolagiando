@@ -23,6 +23,7 @@ let drawnNumbers = [];
 let myCards = [];
 let roomState = {};
 let pendingClaim = null;
+let allRoomsCache = {};
 
 const PRIZE_LEVELS = [
     { key: 'ambo', label: 'AMBO', count: 2, pct: 0.05 },
@@ -33,71 +34,103 @@ const PRIZE_LEVELS = [
 ];
 
 const roomInput = document.getElementById('room-code');
+const roomsSelect = document.getElementById('active-rooms-select');
 const nameInput = document.getElementById('player-name');
-let currentWatchedRoom = "";
-let latestSetupData = {};
 
-function checkDuplicateNameUI() {
-    const typedName = nameInput.value.trim().toLowerCase();
-    const nameMsg = document.getElementById('name-taken-msg');
-    if (!typedName) {
-        nameMsg.classList.add('hidden');
-        return false;
+// --- ASCOLTO TUTTE LE STANZE ATTIVE ---
+onValue(ref(db, 'rooms'), (snapshot) => {
+    allRoomsCache = snapshot.val() || {};
+    const previousChoice = roomsSelect.value;
+    roomsSelect.innerHTML = '';
+
+    const activeKeys = Object.keys(allRoomsCache).filter(k => allRoomsCache[k] && allRoomsCache[k].hostActive === true);
+
+    if (activeKeys.length === 0) {
+        const opt = document.createElement('option');
+        opt.value = "";
+        opt.textContent = "-- Nessuna stanza attiva al momento --";
+        roomsSelect.appendChild(opt);
+    } else {
+        activeKeys.forEach(code => {
+            const r = allRoomsCache[code];
+            const started = (r.drawn && r.drawn.length > 0);
+            const opt = document.createElement('option');
+            opt.value = code;
+            opt.textContent = `${code} (Banco: ${r.hostName || 'Host'} - ${started ? 'In corso' : 'Aperta'})`;
+            roomsSelect.appendChild(opt);
+        });
+        if (previousChoice && activeKeys.includes(previousChoice)) {
+            roomsSelect.value = previousChoice;
+        }
+    }
+    updateSetupValidation();
+});
+
+function updateSetupValidation() {
+    // 1. Validazione lato Giocatore (stanza selezionata dal menu)
+    const selectedPlayerRoom = roomsSelect.value;
+    const playerBtn = document.getElementById('player-btn');
+    const gameMsg = document.getElementById('game-started-msg');
+    const pRoomData = allRoomsCache[selectedPlayerRoom] || {};
+    const gameStarted = (pRoomData.drawn && pRoomData.drawn.length > 0);
+
+    if (!selectedPlayerRoom) {
+        playerBtn.disabled = true;
+        gameMsg.classList.add('hidden');
+    } else if (gameStarted) {
+        playerBtn.disabled = true;
+        gameMsg.classList.remove('hidden');
+    } else {
+        playerBtn.disabled = false;
+        gameMsg.classList.add('hidden');
     }
 
+    // 2. Validazione lato Tabellone (codice digitato)
+    const typedHostRoom = roomInput.value.trim().toUpperCase();
+    const hostBtn = document.getElementById('host-btn');
+    const hostMsg = document.getElementById('host-taken-msg');
+    const hRoomData = allRoomsCache[typedHostRoom] || {};
+
+    if (hRoomData.hostActive === true) {
+        hostBtn.disabled = true;
+        hostMsg.classList.remove('hidden');
+    } else {
+        hostBtn.disabled = false;
+        hostMsg.classList.add('hidden');
+    }
+
+    // 3. Controllo nome duplicato
+    const typedName = nameInput.value.trim().toLowerCase();
+    const nameMsg = document.getElementById('name-taken-msg');
+    const targetRoom = selectedPlayerRoom || typedHostRoom;
+    const targetData = allRoomsCache[targetRoom] || {};
     const existingNames = [];
-    if (latestSetupData.hostName) existingNames.push(latestSetupData.hostName.toLowerCase());
-    if (latestSetupData.players) {
-        Object.values(latestSetupData.players).forEach(p => {
+
+    if (targetData.hostName) existingNames.push(targetData.hostName.toLowerCase());
+    if (targetData.players) {
+        Object.values(targetData.players).forEach(p => {
             if (p.name) existingNames.push(p.name.toLowerCase());
         });
     }
 
-    const isDuplicate = existingNames.includes(typedName);
-    if (isDuplicate) nameMsg.classList.remove('hidden');
-    else nameMsg.classList.add('hidden');
-    return isDuplicate;
+    if (typedName && existingNames.includes(typedName)) {
+        nameMsg.classList.remove('hidden');
+    } else {
+        nameMsg.classList.add('hidden');
+    }
 }
 
-function watchRoomSetup() {
-    const code = roomInput.value.trim().toUpperCase();
-    if (!code || code === currentWatchedRoom) return;
-    currentWatchedRoom = code;
+roomsSelect.addEventListener('change', updateSetupValidation);
+roomInput.addEventListener('input', updateSetupValidation);
+nameInput.addEventListener('input', updateSetupValidation);
 
-    onValue(ref(db, 'rooms/' + code), (snapshot) => {
-        latestSetupData = snapshot.val() || {};
-        const isTaken = latestSetupData.hostActive === true;
-        const gameStarted = (latestSetupData.drawn && latestSetupData.drawn.length > 0);
-
-        const hostBtn = document.getElementById('host-btn');
-        const hostMsg = document.getElementById('host-taken-msg');
-        if (isTaken) {
-            hostBtn.disabled = true;
-            hostBtn.innerText = "Tabellone gi\u00E0 occupato";
-            hostMsg.classList.remove('hidden');
-        } else {
-            hostBtn.disabled = false;
-            hostBtn.innerText = "Sono il Tabellone (6 Cartelle)";
-            hostMsg.classList.add('hidden');
-        }
-
-        const playerBtn = document.getElementById('player-btn');
-        const gameMsg = document.getElementById('game-started-msg');
-        if (gameStarted) {
-            playerBtn.disabled = true;
-            gameMsg.classList.remove('hidden');
-        } else {
-            playerBtn.disabled = false;
-            gameMsg.classList.add('hidden');
-        }
-
-        checkDuplicateNameUI();
-    });
+// --- SBLOCCO E GESTIONE SINTESI VOCALE (ANCHE SU CELLULARI/IPAD) ---
+function unlockSpeech() {
+    if ('speechSynthesis' in window) {
+        const silent = new SpeechSynthesisUtterance("");
+        window.speechSynthesis.speak(silent);
+    }
 }
-
-roomInput.addEventListener('input', watchRoomSetup);
-nameInput.addEventListener('input', checkDuplicateNameUI);
-watchRoomSetup();
 
 function speakText(text, isPlayer = false) {
     const toggleId = isPlayer ? 'player-voice-enabled' : 'voice-enabled';
@@ -218,11 +251,13 @@ window.startHost = async function() {
     if (!roomCode) return alert("Inserisci un codice stanza!");
     if (isNaN(price) || price <= 0) return alert("Inserisci un costo valido per cartella!");
 
+    unlockSpeech();
+
     const snap = await get(ref(db, 'rooms/' + roomCode));
     const existing = snap.val() || {};
     if (existing.players) {
         const dup = Object.values(existing.players).some(p => p.name && p.name.toLowerCase() === operatorName.toLowerCase());
-        if (dup) return alert("Questo nome \u00E8 gi\u00E0 usato da un giocatore nella stanza! Scegline un altro.");
+        if (dup) return alert("Questo nome \u00E8 gi\u00E0 usato da un giocatore nella stanza!");
     }
 
     isHostUser = true;
@@ -372,11 +407,14 @@ function evaluateHostBoardForClaim() {
 
 window.startPlayer = async function() {
     operatorName = nameInput.value.trim();
-    roomCode = roomInput.value.trim().toUpperCase();
+    roomCode = roomsSelect.value;
     const count = parseInt(document.getElementById('card-count').value) || 1;
 
     if (!operatorName) return alert("Inserisci il tuo nome prima di iniziare!");
-    if (!roomCode) return alert("Inserisci un codice stanza!");
+    if (!roomCode) return alert("Seleziona una stanza attiva dall'elenco!");
+
+    // Sblocca immediatamente la sintesi vocale sul telefono/tablet al tocco del tasto
+    unlockSpeech();
 
     const snap = await get(ref(db, 'rooms/' + roomCode));
     const existing = snap.val() || {};

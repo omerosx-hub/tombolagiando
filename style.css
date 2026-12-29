@@ -9,6 +9,7 @@ h1 { color: #c0392b; margin: 8px 0 16px; font-size: clamp(24px, 5vw, 34px); }
 input[type="text"], input[type="number"], .select-box { width: 100%; padding: 12px; margin-bottom: 12px; border: 2px solid #ddd; border-radius: 10px; font-size: 16px; text-align: center; background: white; }
 .uppercase-input { text-transform: uppercase; }
 .host-setup-box { background: #fdf2f2; padding: 12px; border-radius: 10px; border: 1px solid #f5c6cb; }
+.player-setup-box { background: #eafaf1; padding: 12px; border-radius: 10px; border: 1px solid #c3e6cb; }
 .divider { border: 0; border-top: 1px solid #eee; margin: 14px 0; }
 .warning-text { color: #c0392b; font-size: 13px; font-weight: bold; margin: -4px 0 10px; }
 
