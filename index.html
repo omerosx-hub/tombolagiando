@@ -4,11 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Tombola Online Sincronizzata</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
-    <div class="container">
-        <h1>&#127876; Tombola Online</h1>
+		<h1 class="app-title">
+			<img src="avatar.png" alt="Logo Tombola" class="avatar-circle">
+			<span>Giando's Tombola</span>
+		</h1>
+
 
         <!-- Schermata iniziale -->
         <div id="setup-screen" class="card">
@@ -43,7 +46,7 @@
             <!-- Sezione Tabellone (Crea Stanza) -->
             <div class="host-setup-box">
                 <label class="input-label">Oppure crea tu il Tabellone (Codice Stanza):</label>
-                <input type="text" id="room-code" placeholder="Es. NATALE26" value="NATALE26" class="uppercase-input">
+                <input type="text" id="room-code" placeholder="ggmmaa_hhmmss" class="uppercase-input">
                 <label class="input-label">Costo per cartella (&euro;) [Banco = 6 cartelle]:</label>
                 <input type="number" id="card-price" value="1.00" step="0.50" min="0.10">
                 <button id="host-btn" onclick="startHost()" class="btn primary">Crea Tabellone (Banco)</button>
@@ -137,6 +140,6 @@
         </div>
     </div>
 
-    <script type="module" src="app.js"></script>
+    <script type="module" src="app.js?v=2"></script>
 </body>
 </html>
