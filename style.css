@@ -6,11 +6,11 @@ h1 { color: #c0392b; margin: 8px 0 16px; font-size: clamp(24px, 5vw, 34px); }
 
 .card { background: white; padding: 22px; border-radius: 14px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); max-width: 450px; margin: 0 auto; }
 .input-label { display: block; text-align: left; font-weight: bold; margin-bottom: 5px; font-size: 14px; color: #555; }
-input[type="text"], input[type="number"], .select-box { width: 100%; padding: 12px; margin-bottom: 14px; border: 2px solid #ddd; border-radius: 10px; font-size: 16px; text-align: center; background: white; }
+input[type="text"], input[type="number"], .select-box { width: 100%; padding: 12px; margin-bottom: 12px; border: 2px solid #ddd; border-radius: 10px; font-size: 16px; text-align: center; background: white; }
 .uppercase-input { text-transform: uppercase; }
 .host-setup-box { background: #fdf2f2; padding: 12px; border-radius: 10px; border: 1px solid #f5c6cb; }
 .divider { border: 0; border-top: 1px solid #eee; margin: 14px 0; }
-.warning-text { color: #c0392b; font-size: 13px; font-weight: bold; margin-top: 6px; }
+.warning-text { color: #c0392b; font-size: 13px; font-weight: bold; margin: -4px 0 10px; }
 
 .btn-group { display: flex; flex-direction: column; gap: 8px; }
 .btn { padding: 13px 18px; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.2s; touch-action: manipulation; width: 100%; }
@@ -53,7 +53,16 @@ input[type="text"], input[type="number"], .select-box { width: 100%; padding: 12
 .board-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; background: white; padding: 12px; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-bottom: 20px; }
 .cell { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; background: #ecf0f1; border-radius: 8px; font-weight: bold; font-size: clamp(14px, 2.2vw, 20px); color: #7f8c8d; }
 .cell.drawn { background: #c0392b; color: white; transform: scale(1.04); transition: 0.25s; }
-.section-subtitle { color: #2c3e50; margin: 15px 0 10px; font-size: 18px; }
+
+/* Tabella Debiti Giocatori (Tabellone) */
+.debts-box { background: white; padding: 16px; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-bottom: 20px; text-align: left; }
+.debts-box h3 { margin: 0 0 12px; color: #2c3e50; font-size: 18px; }
+.debts-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.debts-table th, .debts-table td { padding: 10px; border-bottom: 1px solid #eee; text-align: left; }
+.debts-table th { background: #f8f9fa; color: #555; font-weight: bold; }
+.debts-table tr:last-child td { border-bottom: none; }
+.debt-amount { font-weight: bold; color: #c0392b; }
+.debt-banco { color: #27ae60; font-weight: bold; }
 
 /* Intestazione e Avvisi Giocatore */
 .player-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; background: white; padding: 10px 15px; border-radius: 10px; margin-bottom: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); gap: 8px; font-size: 15px; }
