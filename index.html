@@ -10,15 +10,32 @@
     <div class="container">
         <h1>&#127876; Tombola Online</h1>
 
+        <!-- Schermata iniziale -->
         <div id="setup-screen" class="card">
             <h2>Scegli come partecipare</h2>
-            <input type="text" id="room-code" placeholder="Codice Stanza (es. NATALE26)" value="NATALE26">
+            <label class="input-label">Codice Stanza:</label>
+            <input type="text" id="room-code" placeholder="Es. NATALE26" value="NATALE26">
+            
             <div class="btn-group">
-                <button onclick="startHost()" class="btn primary">Sono il Tabellone (Banco)</button>
-                <button onclick="startPlayer()" class="btn secondary">Sono un Giocatore (Cartella)</button>
+                <button id="host-btn" onclick="startHost()" class="btn primary">Sono il Tabellone (Banco)</button>
+                <div id="host-taken-msg" class="warning-text hidden">Tabellone già preso in questa stanza</div>
+                
+                <hr class="divider">
+                
+                <label class="input-label">Quante cartelle vuoi?</label>
+                <select id="card-count" class="select-box">
+                    <option value="1">1 Cartella</option>
+                    <option value="2" selected>2 Cartelle</option>
+                    <option value="3">3 Cartelle</option>
+                    <option value="4">4 Cartelle</option>
+                    <option value="5">5 Cartelle</option>
+                    <option value="6">6 Cartelle</option>
+                </select>
+                <button onclick="startPlayer()" class="btn secondary">Sono un Giocatore (Prendi Cartelle)</button>
             </div>
         </div>
 
+        <!-- Schermata Tabellone (Host) -->
         <div id="host-screen" class="hidden">
             <div class="controls">
                 <div class="last-number-box">
@@ -30,12 +47,16 @@
                     <label class="voice-toggle">
                         <input type="checkbox" id="voice-enabled" checked> Voce attiva
                     </label>
-                    <button onclick="resetGame()" class="btn danger">Nuova Partita</button>
+                    <div class="host-sub-buttons">
+                        <button onclick="resetGame()" class="btn danger">Nuova Partita</button>
+                        <button onclick="releaseHost()" class="btn danger">Libera Tabellone</button>
+                    </div>
                 </div>
             </div>
             <div id="board" class="board-grid"></div>
         </div>
 
+        <!-- Schermata Giocatore (Cartelle) -->
         <div id="player-screen" class="hidden">
             <div class="player-header">
                 <div>Stanza: <strong id="display-room"></strong></div>
@@ -44,14 +65,16 @@
                     <input type="checkbox" id="player-voice-enabled"> Voce
                 </label>
             </div>
-            <p class="hint">Tocca i numeri sulla tua cartella per segnarli!</p>
-            <div id="player-card" class="tombola-card"></div>
-            <button onclick="generateCard()" class="btn secondary">Cambia Cartella</button>
+
+            <!-- Messaggio presenza numero -->
+            <div id="number-alert" class="alert-box">In attesa del primo numero...</div>
+
+            <p class="hint">Tocca i numeri sulle tue cartelle per segnarli!</p>
+            <div id="player-cards-container"></div>
+            <button onclick="generateAllCards()" class="btn secondary">Cambia tutte le Cartelle</button>
         </div>
     </div>
 
     <script type="module" src="app.js"></script>
 </body>
 </html>
-
-

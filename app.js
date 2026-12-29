@@ -1,28 +1,55 @@
 const host = ["https://www", "gstatic", "com"].join(".");
 const base = host + "/firebasejs/11.0.1/";
 const { initializeApp } = await import(base + "firebase-app.js");
-const { getDatabase, ref, set, onValue } = await import(base + "firebase-database.js");
+const { getDatabase, ref, set, update, onValue } = await import(base + "firebase-database.js");
 
-
-// La tua configurazione Firebase
 const firebaseConfig = {
   apiKey: "AIzaSyBi5VF3m3B0kV4y8B1PEDzQiRxHZYJvCFE",
-  authDomain: "tombola-giando.firebaseapp.com",
-  databaseURL: "https://tombola-giando-default-rtdb.europe-west1.firebasedatabase.app",
+  authDomain: "https://firebaseapp.com",
+  databaseURL: "https://firebasedatabase.app",
   projectId: "tombola-giando",
   storageBucket: "tombola-giando.firebasestorage.app",
   messagingSenderId: "719954845082",
   appId: "1:719954845082:web:0ce419a5f1a8f2cb6aee23"
 };
 
-// Inizializza Firebase
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 
 let roomCode = "";
 let drawnNumbers = [];
+let playerCards = []; // Salva i numeri di tutte le cartelle del giocatore
 
-// Sintesi Vocale (Web Speech API)
+// --- CONTROLLO IN TEMPO REALE SE IL TABELLONE È GIÀ PRESO ---
+const roomInput = document.getElementById('room-code');
+let currentWatchedRoom = "";
+
+function watchHostStatus() {
+    const code = roomInput.value.trim().toUpperCase();
+    if (!code || code === currentWatchedRoom) return;
+    currentWatchedRoom = code;
+
+    onValue(ref(db, 'rooms/' + code + '/hostActive'), (snapshot) => {
+        const isTaken = snapshot.val() === true;
+        const hostBtn = document.getElementById('host-btn');
+        const msg = document.getElementById('host-taken-msg');
+        
+        if (isTaken) {
+            hostBtn.disabled = true;
+            hostBtn.innerText = "Tabellone già occupato";
+            msg.classList.remove('hidden');
+        } else {
+            hostBtn.disabled = false;
+            hostBtn.innerText = "Sono il Tabellone (Banco)";
+            msg.classList.add('hidden');
+        }
+    });
+}
+
+roomInput.addEventListener('input', watchHostStatus);
+watchHostStatus(); // Controlla subito all'avvio
+
+// --- SINTESI VOCALE ---
 function speakNumber(num, isPlayer = false) {
     const toggleId = isPlayer ? 'player-voice-enabled' : 'voice-enabled';
     const toggle = document.getElementById(toggleId);
@@ -39,16 +66,18 @@ function speakNumber(num, isPlayer = false) {
 
 // --- LOGICA TABELLONE (HOST) ---
 window.startHost = function() {
-    roomCode = document.getElementById('room-code').value.trim().toUpperCase();
+    roomCode = roomInput.value.trim().toUpperCase();
     if (!roomCode) return alert("Inserisci un codice stanza!");
+
+    // Segna su Firebase che il tabellone è attivo
+    update(ref(db, 'rooms/' + roomCode), { hostActive: true });
 
     document.getElementById('setup-screen').classList.add('hidden');
     document.getElementById('host-screen').classList.remove('hidden');
 
     createBoardUI();
 
-    const roomRef = ref(db, 'rooms/' + roomCode);
-    onValue(roomRef, (snapshot) => {
+    onValue(ref(db, 'rooms/' + roomCode), (snapshot) => {
         const data = snapshot.val() || {};
         drawnNumbers = data.drawn || [];
         const lastNum = data.last || '-';
@@ -56,6 +85,11 @@ window.startHost = function() {
         document.getElementById('host-last-num').innerText = lastNum;
         updateBoardUI();
     });
+};
+
+window.releaseHost = function() {
+    update(ref(db, 'rooms/' + roomCode), { hostActive: false });
+    location.reload();
 };
 
 function createBoardUI() {
@@ -95,9 +129,10 @@ window.drawNumber = function() {
     const newNum = available[randomIndex];
     drawnNumbers.push(newNum);
 
-    set(ref(db, 'rooms/' + roomCode), {
+    update(ref(db, 'rooms/' + roomCode), {
         drawn: drawnNumbers,
-        last: newNum
+        last: newNum,
+        hostActive: true
     });
 
     speakNumber(newNum, false);
@@ -107,41 +142,87 @@ window.resetGame = function() {
     if (confirm("Vuoi davvero azzerare il tabellone e iniziare una nuova partita?")) {
         set(ref(db, 'rooms/' + roomCode), {
             drawn: [],
-            last: '-'
+            last: '-',
+            hostActive: true
         });
     }
 };
 
-// --- LOGICA GIOCATORE (CARTELLA) ---
+// --- LOGICA GIOCATORE (CARTELLE MULTIPLE) ---
 window.startPlayer = function() {
-    roomCode = document.getElementById('room-code').value.trim().toUpperCase();
+    roomCode = roomInput.value.trim().toUpperCase();
     if (!roomCode) return alert("Inserisci un codice stanza!");
 
     document.getElementById('setup-screen').classList.add('hidden');
     document.getElementById('player-screen').classList.remove('hidden');
     document.getElementById('display-room').innerText = roomCode;
 
-    window.generateCard();
+    window.generateAllCards();
 
     let previousLast = null;
-    const lastRef = ref(db, 'rooms/' + roomCode + '/last');
-    onValue(lastRef, (snapshot) => {
+    onValue(ref(db, 'rooms/' + roomCode + '/last'), (snapshot) => {
         const lastNum = snapshot.val() || '-';
         document.getElementById('player-last-num').innerText = lastNum;
         
         if (lastNum !== '-' && lastNum !== previousLast) {
             speakNumber(lastNum, true);
+            checkNumberInCards(Number(lastNum));
             previousLast = lastNum;
         }
     });
 };
 
-window.generateCard = function() {
-    const cardContainer = document.getElementById('player-card');
-    cardContainer.innerHTML = '';
+function checkNumberInCards(num) {
+    const alertBox = document.getElementById('number-alert');
+    let matchingCards = [];
+
+    playerCards.forEach((cardNumbers, index) => {
+        if (cardNumbers.includes(num)) {
+            matchingCards.push("Cartella #" + (index + 1));
+        }
+    });
+
+    alertBox.classList.remove('found', 'not-found');
+    if (matchingCards.length > 0) {
+        alertBox.classList.add('found');
+        alertBox.innerText = `Numero ${num} presente in: ${matchingCards.join(', ')}!`;
+    } else {
+        alertBox.classList.add('not-found');
+        alertBox.innerText = `Il numero ${num} non è presente nelle tue cartelle.`;
+    }
+}
+
+window.generateAllCards = function() {
+    const count = parseInt(document.getElementById('card-count').value) || 1;
+    const container = document.getElementById('player-cards-container');
+    container.innerHTML = '';
+    playerCards = [];
+
+    for (let i = 0; i < count; i++) {
+        const cardNumbers = createSingleCard(container, i + 1);
+        playerCards.push(cardNumbers);
+    }
+
+    const alertBox = document.getElementById('number-alert');
+    alertBox.className = 'alert-box';
+    alertBox.innerText = "Nuove cartelle pronte! Attendi il prossimo numero.";
+};
+
+function createSingleCard(container, cardNumber) {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'single-card-wrapper';
+
+    const title = document.createElement('div');
+    title.className = 'card-title';
+    title.innerText = `Cartella #${cardNumber}`;
+    wrapper.appendChild(title);
+
+    const cardGrid = document.createElement('div');
+    cardGrid.className = 'tombola-card';
 
     let grid = Array.from({ length: 3 }, () => Array(9).fill(0));
-    
+    let flatNumbers = [];
+
     for (let r = 0; r < 3; r++) {
         let cols = [0, 1, 2, 3, 4, 5, 6, 7, 8].sort(() => 0.5 - Math.random()).slice(0, 5);
         cols.forEach(c => {
@@ -152,6 +233,7 @@ window.generateCard = function() {
                 num = Math.floor(Math.random() * (max - min + 1)) + min;
             } while (grid[0][c] === num || grid[1][c] === num || grid[2][c] === num);
             grid[r][c] = num;
+            flatNumbers.push(num);
         });
     }
 
@@ -176,7 +258,11 @@ window.generateCard = function() {
                 cell.innerText = val;
                 cell.onclick = () => cell.classList.toggle('marked');
             }
-            cardContainer.appendChild(cell);
+            cardGrid.appendChild(cell);
         }
     }
-};
+
+    wrapper.appendChild(cardGrid);
+    container.appendChild(wrapper);
+    return flatNumbers;
+}
