@@ -1,7 +1,7 @@
 const host = ["https://www", "gstatic", "com"].join(".");
 const base = host + "/firebasejs/11.0.1/";
 const { initializeApp } = await import(base + "firebase-app.js");
-const { getDatabase, ref, set, update, onValue, onDisconnect } = await import(base + "firebase-database.js");
+const { getDatabase, ref, set, update, push, onValue, onDisconnect, runTransaction } = await import(base + "firebase-database.js");
 
 const firebaseConfig = {
   apiKey: "AIzaSyBi5VF3m3B0kV4y8B1PEDzQiRxHZYJvCFE",
@@ -17,73 +17,161 @@ const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 
 let roomCode = "";
+let operatorName = "";
+let isHostUser = false;
 let drawnNumbers = [];
-let playerCards = [];
+let myCards = [];
+let roomState = {};
+let pendingClaim = null;
 
-// --- CONTROLLO IN TEMPO REALE SE IL TABELLONE È GIÀ PRESO ---
+const PRIZE_LEVELS = [
+    { key: 'ambo', label: 'AMBO', count: 2, pct: 0.05 },
+    { key: 'terno', label: 'TERNO', count: 3, pct: 0.10 },
+    { key: 'quaterna', label: 'QUATERNA', count: 4, pct: 0.15 },
+    { key: 'cinquina', label: 'CINQUINA', count: 5, pct: 0.20 },
+    { key: 'tombola', label: 'TOMBOLA', count: 15, pct: 0.50 }
+];
+
+// --- MONITORAGGIO STANZA IN SCHERMATA INIZIALE ---
 const roomInput = document.getElementById('room-code');
 let currentWatchedRoom = "";
 
-function watchHostStatus() {
+function watchRoomSetup() {
     const code = roomInput.value.trim().toUpperCase();
     if (!code || code === currentWatchedRoom) return;
     currentWatchedRoom = code;
 
-    onValue(ref(db, 'rooms/' + code + '/hostActive'), (snapshot) => {
-        const isTaken = snapshot.val() === true;
+    onValue(ref(db, 'rooms/' + code), (snapshot) => {
+        const data = snapshot.val() || {};
+        const isTaken = data.hostActive === true;
+        const gameStarted = (data.drawn && data.drawn.length > 0);
+
         const hostBtn = document.getElementById('host-btn');
-        const msg = document.getElementById('host-taken-msg');
-        
+        const hostMsg = document.getElementById('host-taken-msg');
         if (isTaken) {
             hostBtn.disabled = true;
             hostBtn.innerText = "Tabellone gi\u00E0 occupato";
-            msg.classList.remove('hidden');
+            hostMsg.classList.remove('hidden');
         } else {
             hostBtn.disabled = false;
-            hostBtn.innerText = "Sono il Tabellone (Banco)";
-            msg.classList.add('hidden');
+            hostBtn.innerText = "Sono il Tabellone (6 Cartelle)";
+            hostMsg.classList.add('hidden');
+        }
+
+        const playerBtn = document.getElementById('player-btn');
+        const gameMsg = document.getElementById('game-started-msg');
+        if (gameStarted) {
+            playerBtn.disabled = true;
+            gameMsg.classList.remove('hidden');
+        } else {
+            playerBtn.disabled = false;
+            gameMsg.classList.add('hidden');
         }
     });
 }
 
-roomInput.addEventListener('input', watchHostStatus);
-watchHostStatus();
+roomInput.addEventListener('input', watchRoomSetup);
+watchRoomSetup();
 
 // --- SINTESI VOCALE ---
-function speakNumber(num, isPlayer = false) {
+function speakText(text, isPlayer = false) {
     const toggleId = isPlayer ? 'player-voice-enabled' : 'voice-enabled';
     const toggle = document.getElementById(toggleId);
     if (!toggle || !toggle.checked) return;
     
     if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
-        const utterance = new SpeechSynthesisUtterance(num.toString());
+        const utterance = new SpeechSynthesisUtterance(text);
         utterance.lang = 'it-IT';
         utterance.rate = 0.95;
         window.speechSynthesis.speak(utterance);
     }
 }
 
-// --- LOGICA TABELLONE (HOST) ---
-window.startHost = function() {
-    roomCode = roomInput.value.trim().toUpperCase();
-    if (!roomCode) return alert("Inserisci un codice stanza!");
+// --- FORMATTAZIONE EURO ---
+function formatEuro(val) {
+    return val.toFixed(2).replace('.', ',') + " \u20AC";
+}
 
+// --- AGGIORNAMENTO PANNELLO PREMI E BACHECA EVENTI ---
+function updateGlobalUI(data) {
+    roomState = data || {};
+    drawnNumbers = roomState.drawn || [];
+    const price = parseFloat(roomState.cardPrice) || 0;
+    const totalCards = parseInt(roomState.totalCards) || 0;
+    const claimed = roomState.claimed || {};
+    const events = roomState.events ? Object.values(roomState.events) : [];
+
+    const prizesPanel = document.getElementById('prizes-panel');
+    if (drawnNumbers.length > 0 && price > 0) {
+        prizesPanel.classList.remove('hidden');
+        const totalPot = price * totalCards;
+        document.getElementById('total-cards-display').innerText = totalCards;
+        document.getElementById('total-pot-display').innerText = formatEuro(totalPot);
+
+        PRIZE_LEVELS.forEach(p => {
+            document.getElementById('val-' + p.key).innerText = formatEuro(totalPot * p.pct);
+            const cardEl = document.getElementById('prize-card-' + p.key);
+            if (claimed[p.key] && claimed[p.key].turn < drawnNumbers.length) {
+                cardEl.classList.add('won');
+            } else {
+                cardEl.classList.remove('won');
+            }
+        });
+    } else {
+        prizesPanel.classList.add('hidden');
+    }
+
+    const eventsBanner = document.getElementById('events-banner');
+    if (events.length > 0) {
+        eventsBanner.classList.remove('hidden');
+        eventsBanner.innerHTML = events.map(ev => `<div class="event-row">&#127942; <strong>${ev.player}</strong> ha fatto <strong>${ev.prize}</strong> sulla <strong>Cartella #${ev.card}</strong> (${ev.amount})!</div>`).join('');
+    } else {
+        eventsBanner.classList.add('hidden');
+        eventsBanner.innerHTML = '';
+    }
+
+    evaluateMyCardsForClaim();
+}
+
+// --- LOGICA TABELLONE (HOST - 6 CARTELLE) ---
+window.startHost = function() {
+    operatorName = document.getElementById('player-name').value.trim();
+    roomCode = roomInput.value.trim().toUpperCase();
+    const price = parseFloat(document.getElementById('card-price').value);
+
+    if (!operatorName) return alert("Inserisci il tuo nome prima di iniziare!");
+    if (!roomCode) return alert("Inserisci un codice stanza!");
+    if (isNaN(price) || price <= 0) return alert("Inserisci un costo valido per cartella!");
+
+    isHostUser = true;
     const hostRef = ref(db, 'rooms/' + roomCode + '/hostActive');
     set(hostRef, true);
     onDisconnect(hostRef).set(false);
 
+    set(ref(db, 'rooms/' + roomCode), {
+        hostActive: true,
+        hostName: operatorName,
+        cardPrice: price,
+        totalCards: 6,
+        drawn: [],
+        last: '-',
+        claimed: {},
+        events: {}
+    });
+
     document.getElementById('setup-screen').classList.add('hidden');
     document.getElementById('host-screen').classList.remove('hidden');
+    document.getElementById('host-display-name').innerText = operatorName;
+    document.getElementById('host-display-room').innerText = roomCode;
 
     createBoardUI();
+    window.generateAllCards('host-cards-container', 6);
 
     onValue(ref(db, 'rooms/' + roomCode), (snapshot) => {
         const data = snapshot.val() || {};
-        drawnNumbers = data.drawn || [];
-        const lastNum = data.last || '-';
-        
-        document.getElementById('host-last-num').innerText = lastNum;
+        updateGlobalUI(data);
+        document.getElementById('host-last-num').innerText = data.last || '-';
         updateBoardUI();
     });
 };
@@ -136,38 +224,56 @@ window.drawNumber = function() {
         hostActive: true
     });
 
-    speakNumber(newNum, false);
+    speakText(newNum.toString(), false);
 };
 
 window.resetGame = function() {
     if (confirm("Vuoi davvero azzerare il tabellone e iniziare una nuova partita?")) {
+        const price = parseFloat(document.getElementById('card-price').value) || 1.00;
         set(ref(db, 'rooms/' + roomCode), {
+            hostActive: true,
+            hostName: operatorName,
+            cardPrice: price,
+            totalCards: 6,
             drawn: [],
             last: '-',
-            hostActive: true
+            claimed: {},
+            events: {}
         });
+        window.generateAllCards('host-cards-container', 6);
     }
 };
-
-// --- LOGICA GIOCATORE (CARTELLE MULTIPLE) ---
+// --- LOGICA GIOCATORE ---
 window.startPlayer = function() {
+    operatorName = document.getElementById('player-name').value.trim();
     roomCode = roomInput.value.trim().toUpperCase();
+    const count = parseInt(document.getElementById('card-count').value) || 1;
+
+    if (!operatorName) return alert("Inserisci il tuo nome prima di iniziare!");
     if (!roomCode) return alert("Inserisci un codice stanza!");
+
+    isHostUser = false;
+
+    runTransaction(ref(db, 'rooms/' + roomCode + '/totalCards'), (current) => {
+        return (current || 0) + count;
+    });
 
     document.getElementById('setup-screen').classList.add('hidden');
     document.getElementById('player-screen').classList.remove('hidden');
+    document.getElementById('display-name').innerText = operatorName;
     document.getElementById('display-room').innerText = roomCode;
 
-    window.generateAllCards();
+    window.generateAllCards('player-cards-container', count);
 
     let previousLast = null;
     onValue(ref(db, 'rooms/' + roomCode), (snapshot) => {
         const data = snapshot.val() || {};
+        updateGlobalUI(data);
+
         const drawn = data.drawn || [];
         const lastNum = data.last || '-';
         const changeBtn = document.getElementById('change-cards-btn');
 
-        // Nasconde il tasto "Cambia tutte le Cartelle" se la partita è già iniziata
         if (drawn.length > 0 || lastNum !== '-') {
             changeBtn.classList.add('hidden');
         } else {
@@ -177,7 +283,7 @@ window.startPlayer = function() {
         document.getElementById('player-last-num').innerText = lastNum;
         
         if (lastNum !== '-' && lastNum !== previousLast) {
-            speakNumber(lastNum, true);
+            speakText(lastNum.toString(), true);
             checkNumberInCards(Number(lastNum));
             previousLast = lastNum;
         }
@@ -188,9 +294,10 @@ function checkNumberInCards(num) {
     const alertBox = document.getElementById('number-alert');
     let matchingCards = [];
 
-    playerCards.forEach((cardNumbers, index) => {
-        if (cardNumbers.includes(num)) {
-            matchingCards.push("Cartella #" + (index + 1));
+    myCards.forEach(card => {
+        const allNums = card.rows.flat().filter(n => n !== 0);
+        if (allNums.includes(num)) {
+            matchingCards.push("Cartella #" + card.id);
         }
     });
 
@@ -204,20 +311,24 @@ function checkNumberInCards(num) {
     }
 }
 
-window.generateAllCards = function() {
-    const count = parseInt(document.getElementById('card-count').value) || 1;
-    const container = document.getElementById('player-cards-container');
+// --- GENERAZIONE CARTELLE E CONTROLLO SEGNATURE ---
+window.generateAllCards = function(containerId, forcedCount = null) {
+    const count = forcedCount || parseInt(document.getElementById('card-count').value) || 1;
+    const container = document.getElementById(containerId);
     container.innerHTML = '';
-    playerCards = [];
+    myCards = [];
 
     for (let i = 0; i < count; i++) {
-        const cardNumbers = createSingleCard(container, i + 1);
-        playerCards.push(cardNumbers);
+        const cardData = createSingleCard(container, i + 1);
+        myCards.push(cardData);
     }
 
-    const alertBox = document.getElementById('number-alert');
-    alertBox.className = 'alert-box';
-    alertBox.innerText = "Cartelle pronte! Attendi il primo numero.";
+    if (!isHostUser) {
+        const alertBox = document.getElementById('number-alert');
+        alertBox.className = 'alert-box';
+        alertBox.innerText = "Cartelle pronte! Attendi il primo numero.";
+    }
+    evaluateMyCardsForClaim();
 };
 
 function createSingleCard(container, cardNumber) {
@@ -233,7 +344,6 @@ function createSingleCard(container, cardNumber) {
     cardGrid.className = 'tombola-card';
 
     let grid = Array.from({ length: 3 }, () => Array(9).fill(0));
-    let flatNumbers = [];
 
     for (let r = 0; r < 3; r++) {
         let cols = [0, 1, 2, 3, 4, 5, 6, 7, 8].sort(() => 0.5 - Math.random()).slice(0, 5);
@@ -245,7 +355,6 @@ function createSingleCard(container, cardNumber) {
                 num = Math.floor(Math.random() * (max - min + 1)) + min;
             } while (grid[0][c] === num || grid[1][c] === num || grid[2][c] === num);
             grid[r][c] = num;
-            flatNumbers.push(num);
         });
     }
 
@@ -259,6 +368,8 @@ function createSingleCard(container, cardNumber) {
         }
     }
 
+    const markedSet = new Set();
+
     for (let r = 0; r < 3; r++) {
         for (let c = 0; c < 9; c++) {
             const cell = document.createElement('div');
@@ -268,7 +379,15 @@ function createSingleCard(container, cardNumber) {
             } else {
                 cell.className = 'card-cell';
                 cell.innerText = val;
-                cell.onclick = () => cell.classList.toggle('marked');
+                cell.onclick = () => {
+                    cell.classList.toggle('marked');
+                    if (cell.classList.contains('marked')) {
+                        markedSet.add(val);
+                    } else {
+                        markedSet.delete(val);
+                    }
+                    evaluateMyCardsForClaim();
+                };
             }
             cardGrid.appendChild(cell);
         }
@@ -276,5 +395,86 @@ function createSingleCard(container, cardNumber) {
 
     wrapper.appendChild(cardGrid);
     container.appendChild(wrapper);
-    return flatNumbers;
+    return { id: cardNumber, rows: grid, marked: markedSet };
 }
+
+// --- VERIFICA SE IL GIOCATORE PUÒ DICHIARARE UN PREMIO ---
+function evaluateMyCardsForClaim() {
+    const barId = isHostUser ? 'host-claim-bar' : 'player-claim-bar';
+    const btnId = isHostUser ? 'host-claim-btn' : 'player-claim-btn';
+    const claimBar = document.getElementById(barId);
+    const claimBtn = document.getElementById(btnId);
+
+    if (!claimBar || !claimBtn || drawnNumbers.length === 0) return;
+
+    const claimed = roomState.claimed || {};
+    const currentTurn = drawnNumbers.length;
+
+    const nextPrize = PRIZE_LEVELS.find(p => !claimed[p.key] || claimed[p.key].turn === currentTurn);
+
+    if (!nextPrize) {
+        claimBar.classList.add('hidden');
+        pendingClaim = null;
+        return;
+    }
+
+    let validCardFound = null;
+
+    for (const card of myCards) {
+        if (nextPrize.key === 'tombola') {
+            const all15 = card.rows.flat().filter(n => n !== 0);
+            const allMarkedAndDrawn = all15.every(n => card.marked.has(n) && drawnNumbers.includes(n));
+            if (allMarkedAndDrawn) {
+                validCardFound = card.id;
+                break;
+            }
+        } else {
+            for (const row of card.rows) {
+                const rowNums = row.filter(n => n !== 0);
+                const validMarked = rowNums.filter(n => card.marked.has(n) && drawnNumbers.includes(n));
+                if (validMarked.length >= nextPrize.count) {
+                    validCardFound = card.id;
+                    break;
+                }
+            }
+        }
+        if (validCardFound) break;
+    }
+
+    if (validCardFound) {
+        pendingClaim = { prize: nextPrize, cardId: validCardFound };
+        claimBtn.innerText = `Dichiara ${nextPrize.label} (Cartella #${validCardFound})!`;
+        claimBar.classList.remove('hidden');
+    } else {
+        pendingClaim = null;
+        claimBar.classList.add('hidden');
+    }
+}
+
+// --- INVIO DICHIARAZIONE VINCITA A TUTTI ---
+window.claimPrize = function() {
+    if (!pendingClaim) return;
+
+    const { prize, cardId } = pendingClaim;
+    const price = parseFloat(roomState.cardPrice) || 0;
+    const totalCards = parseInt(roomState.totalCards) || 0;
+    const amountStr = formatEuro(price * totalCards * prize.pct);
+    const currentTurn = drawnNumbers.length;
+
+    update(ref(db, 'rooms/' + roomCode + '/claimed/' + prize.key), {
+        turn: currentTurn,
+        player: operatorName,
+        card: cardId
+    });
+
+    push(ref(db, 'rooms/' + roomCode + '/events'), {
+        player: operatorName,
+        prize: prize.label,
+        card: cardId,
+        amount: amountStr
+    });
+
+    speakText(`${operatorName} ha fatto ${prize.label} sulla cartella ${cardId}!`, !isHostUser);
+    pendingClaim = null;
+    evaluateMyCardsForClaim();
+};

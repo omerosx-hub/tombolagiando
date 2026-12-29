@@ -12,17 +12,25 @@
 
         <!-- Schermata iniziale -->
         <div id="setup-screen" class="card">
-            <h2>Scegli come partecipare</h2>
+            <h2>Entra nella partita</h2>
+            
+            <label class="input-label">Il tuo Nome:</label>
+            <input type="text" id="player-name" placeholder="Scrivi il tuo nome (es. Marco)">
+
             <label class="input-label">Codice Stanza:</label>
-            <input type="text" id="room-code" placeholder="Es. NATALE26" value="NATALE26">
+            <input type="text" id="room-code" placeholder="Es. NATALE26" value="NATALE26" class="uppercase-input">
             
             <div class="btn-group">
-                <button id="host-btn" onclick="startHost()" class="btn primary">Sono il Tabellone (Banco)</button>
-                <div id="host-taken-msg" class="warning-text hidden">Tabellone gi&agrave; preso in questa stanza</div>
+                <div class="host-setup-box">
+                    <label class="input-label">Costo per cartella (&euro;) [Solo Tabellone]:</label>
+                    <input type="number" id="card-price" value="1.00" step="0.50" min="0.10">
+                    <button id="host-btn" onclick="startHost()" class="btn primary">Sono il Tabellone (6 Cartelle)</button>
+                    <div id="host-taken-msg" class="warning-text hidden">Tabellone gi&agrave; preso in questa stanza</div>
+                </div>
                 
                 <hr class="divider">
                 
-                <label class="input-label">Quante cartelle vuoi?</label>
+                <label class="input-label">Quante cartelle vuoi comprare?</label>
                 <select id="card-count" class="select-box">
                     <option value="1">1 Cartella</option>
                     <option value="2" selected>2 Cartelle</option>
@@ -31,12 +39,36 @@
                     <option value="5">5 Cartelle</option>
                     <option value="6">6 Cartelle</option>
                 </select>
-                <button onclick="startPlayer()" class="btn secondary">Sono un Giocatore (Prendi Cartelle)</button>
+                <button id="player-btn" onclick="startPlayer()" class="btn secondary">Sono un Giocatore (Prendi Cartelle)</button>
+                <div id="game-started-msg" class="warning-text hidden">Partita gi&agrave; iniziata! Attendi la prossima.</div>
             </div>
         </div>
 
+        <!-- Barra Montepremi e Premi (visibile a tutti a partita iniziata) -->
+        <div id="prizes-panel" class="prizes-box hidden">
+            <div class="pot-info">
+                Cartelle totali: <strong id="total-cards-display">0</strong> | 
+                Montepremi: <strong id="total-pot-display">0,00 &euro;</strong>
+            </div>
+            <div class="prizes-grid">
+                <div class="prize-item" id="prize-card-ambo"><span>Ambo (5%)</span><strong id="val-ambo">0,00 &euro;</strong></div>
+                <div class="prize-item" id="prize-card-terno"><span>Terno (10%)</span><strong id="val-terno">0,00 &euro;</strong></div>
+                <div class="prize-item" id="prize-card-quaterna"><span>Quaterna (15%)</span><strong id="val-quaterna">0,00 &euro;</strong></div>
+                <div class="prize-item" id="prize-card-cinquina"><span>Cinquina (20%)</span><strong id="val-cinquina">0,00 &euro;</strong></div>
+                <div class="prize-item" id="prize-card-tombola"><span>Tombola (50%)</span><strong id="val-tombola">0,00 &euro;</strong></div>
+            </div>
+        </div>
+
+        <!-- Bacheca Eventi / Vincite in tempo reale -->
+        <div id="events-banner" class="events-box hidden"></div>
+
         <!-- Schermata Tabellone (Host) -->
         <div id="host-screen" class="hidden">
+            <div class="player-header">
+                <div>Banco: <strong id="host-display-name"></strong></div>
+                <div>Stanza: <strong id="host-display-room"></strong></div>
+            </div>
+
             <div class="controls">
                 <div class="last-number-box">
                     <span>Ultimo estratto:</span>
@@ -53,14 +85,24 @@
                     </div>
                 </div>
             </div>
+
+            <!-- Tasto Dichiarazione Vincita anche per il Tabellone (ha 6 cartelle!) -->
+            <div id="host-claim-bar" class="claim-bar hidden">
+                <button id="host-claim-btn" onclick="claimPrize()" class="btn claim-btn">Dichiara Vincita!</button>
+            </div>
+
             <div id="board" class="board-grid"></div>
+
+            <h3 class="section-subtitle">Le 6 Cartelle del Tabellone (tocca per segnare)</h3>
+            <div id="host-cards-container" class="cards-grid"></div>
         </div>
 
         <!-- Schermata Giocatore (Cartelle) -->
         <div id="player-screen" class="hidden">
             <div class="player-header">
+                <div>Giocatore: <strong id="display-name"></strong></div>
                 <div>Stanza: <strong id="display-room"></strong></div>
-                <div class="last-number-mini">Ultimo uscito: <strong id="player-last-num">-</strong></div>
+                <div class="last-number-mini">Uscito: <strong id="player-last-num">-</strong></div>
                 <label class="voice-toggle">
                     <input type="checkbox" id="player-voice-enabled"> Voce
                 </label>
@@ -68,9 +110,14 @@
 
             <div id="number-alert" class="alert-box">In attesa del primo numero...</div>
 
-            <p class="hint">Tocca i numeri sulle tue cartelle per segnarli!</p>
+            <!-- Tasto Dichiarazione Vincita per il Giocatore -->
+            <div id="player-claim-bar" class="claim-bar hidden">
+                <button id="player-claim-btn" onclick="claimPrize()" class="btn claim-btn">Dichiara Vincita!</button>
+            </div>
+
+            <p class="hint">Tocca i numeri sulle tue cartelle per segnarli e premi il tasto per dichiarare il premio!</p>
             <div id="player-cards-container" class="cards-grid"></div>
-            <button id="change-cards-btn" onclick="generateAllCards()" class="btn secondary">Cambia tutte le Cartelle</button>
+            <button id="change-cards-btn" onclick="generateAllCards('player-cards-container')" class="btn secondary">Cambia tutte le Cartelle</button>
         </div>
     </div>
 

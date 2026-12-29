@@ -1,51 +1,71 @@
 * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; -webkit-tap-highlight-color: transparent; }
 body { background-color: #f4f1ea; color: #2c3e50; margin: 0; padding: 12px; text-align: center; }
-.container { max-width: 1024px; margin: 0 auto; }
-h1 { color: #c0392b; margin: 10px 0 18px; font-size: clamp(24px, 5vw, 34px); }
+.container { max-width: 1050px; margin: 0 auto; }
+h1 { color: #c0392b; margin: 8px 0 16px; font-size: clamp(24px, 5vw, 34px); }
 .hidden { display: none !important; }
 
-.card { background: white; padding: 22px; border-radius: 14px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); max-width: 440px; margin: 0 auto; }
-.input-label { display: block; text-align: left; font-weight: bold; margin-bottom: 6px; font-size: 15px; color: #555; }
-input[type="text"], .select-box { width: 100%; padding: 12px; margin-bottom: 15px; border: 2px solid #ddd; border-radius: 10px; font-size: 16px; text-align: center; background: white; }
-input[type="text"] { text-transform: uppercase; }
-.divider { border: 0; border-top: 1px solid #eee; margin: 15px 0; }
-.warning-text { color: #c0392b; font-size: 14px; font-weight: bold; margin-top: -5px; }
+.card { background: white; padding: 22px; border-radius: 14px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); max-width: 450px; margin: 0 auto; }
+.input-label { display: block; text-align: left; font-weight: bold; margin-bottom: 5px; font-size: 14px; color: #555; }
+input[type="text"], input[type="number"], .select-box { width: 100%; padding: 12px; margin-bottom: 14px; border: 2px solid #ddd; border-radius: 10px; font-size: 16px; text-align: center; background: white; }
+.uppercase-input { text-transform: uppercase; }
+.host-setup-box { background: #fdf2f2; padding: 12px; border-radius: 10px; border: 1px solid #f5c6cb; }
+.divider { border: 0; border-top: 1px solid #eee; margin: 14px 0; }
+.warning-text { color: #c0392b; font-size: 13px; font-weight: bold; margin-top: 6px; }
 
-.btn-group { display: flex; flex-direction: column; gap: 10px; }
-.btn { padding: 14px 20px; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.2s; touch-action: manipulation; }
+.btn-group { display: flex; flex-direction: column; gap: 8px; }
+.btn { padding: 13px 18px; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.2s; touch-action: manipulation; width: 100%; }
 .btn:disabled { background-color: #bdc3c7 !important; cursor: not-allowed; opacity: 0.7; }
 .btn.primary { background-color: #c0392b; color: white; }
 .btn.primary:hover:not(:disabled) { background-color: #a93226; }
-.btn.secondary { background-color: #27ae60; color: white; width: 100%; max-width: 400px; }
-.btn.secondary:hover { background-color: #219150; }
-.btn.danger { background-color: #7f8c8d; color: white; font-size: 14px; padding: 10px 14px; }
-.btn.big { font-size: 20px; padding: 16px 32px; width: 100%; }
-.host-sub-buttons { display: flex; gap: 8px; width: 100%; justify-content: center; }
+.btn.secondary { background-color: #27ae60; color: white; max-width: 400px; }
+.btn.secondary:hover:not(:disabled) { background-color: #219150; }
+.btn.danger { background-color: #7f8c8d; color: white; font-size: 13px; padding: 10px; }
+.btn.big { font-size: 20px; padding: 15px 28px; }
+.host-sub-buttons { display: flex; gap: 8px; width: 100%; }
 .voice-toggle { font-size: 15px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; }
 .voice-toggle input { width: 18px; height: 18px; }
 
+/* Box Montepremi */
+.prizes-box { background: #2c3e50; color: white; padding: 12px; border-radius: 12px; margin-bottom: 14px; box-shadow: 0 3px 10px rgba(0,0,0,0.15); }
+.pot-info { font-size: 15px; margin-bottom: 10px; color: #f1c40f; }
+.prizes-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.prize-item { background: rgba(255,255,255,0.1); padding: 8px 4px; border-radius: 8px; display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
+.prize-item strong { font-size: 15px; color: #2ecc71; }
+.prize-item.won { background: rgba(231, 76, 60, 0.35); text-decoration: line-through; opacity: 0.75; }
+.prize-item.won strong { color: #e74c3c; }
+
+/* Bacheca Eventi / Vincite */
+.events-box { background: #fff8e1; border: 2px solid #f1c40f; color: #2c3e50; padding: 12px; border-radius: 10px; margin-bottom: 14px; text-align: left; font-size: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+.event-row { padding: 4px 0; border-bottom: 1px dashed #e0d090; }
+.event-row:last-child { border-bottom: none; }
+
+/* Tasto Dichiarazione Vincita */
+.claim-bar { margin-bottom: 14px; }
+.claim-btn { background: linear-gradient(135deg, #f39c12, #d35400); color: white; font-size: 18px; padding: 14px; border-radius: 12px; box-shadow: 0 4px 12px rgba(211, 84, 0, 0.4); animation: pulse 1.5s infinite; max-width: 450px; }
+@keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.03); } 100% { transform: scale(1); } }
+
 /* Controlli Tabellone */
-.controls { display: flex; flex-wrap: wrap; justify-content: space-around; align-items: center; background: white; padding: 15px; border-radius: 14px; margin-bottom: 18px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); gap: 15px; }
-#host-last-num { font-size: 46px; font-weight: bold; color: #c0392b; background: #fadbd8; width: 88px; height: 88px; line-height: 88px; border-radius: 50%; margin: 6px auto 0; }
+.controls { display: flex; flex-wrap: wrap; justify-content: space-around; align-items: center; background: white; padding: 14px; border-radius: 14px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); gap: 14px; }
+#host-last-num { font-size: 44px; font-weight: bold; color: #c0392b; background: #fadbd8; width: 84px; height: 84px; line-height: 84px; border-radius: 50%; margin: 5px auto 0; }
 .action-buttons { display: flex; flex-direction: column; gap: 10px; align-items: center; min-width: 240px; }
 
 /* Griglia Tabellone 9x10 */
-.board-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; background: white; padding: 12px; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+.board-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; background: white; padding: 12px; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-bottom: 20px; }
 .cell { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; background: #ecf0f1; border-radius: 8px; font-weight: bold; font-size: clamp(14px, 2.2vw, 20px); color: #7f8c8d; }
-.cell.drawn { background: #c0392b; color: white; transform: scale(1.04); transition: 0.25s; box-shadow: 0 2px 5px rgba(192, 57, 43, 0.4); }
+.cell.drawn { background: #c0392b; color: white; transform: scale(1.04); transition: 0.25s; }
+.section-subtitle { color: #2c3e50; margin: 15px 0 10px; font-size: 18px; }
 
 /* Intestazione e Avvisi Giocatore */
-.player-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; background: white; padding: 12px 16px; border-radius: 10px; margin-bottom: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); gap: 10px; }
-.last-number-mini strong { font-size: 24px; color: #c0392b; }
+.player-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; background: white; padding: 10px 15px; border-radius: 10px; margin-bottom: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); gap: 8px; font-size: 15px; }
+.last-number-mini strong { font-size: 22px; color: #c0392b; }
 .hint { font-size: 14px; color: #666; margin: 8px 0 14px; }
 
-.alert-box { background: #fff3cd; color: #856404; border: 2px solid #ffeeba; padding: 12px; border-radius: 10px; font-weight: bold; font-size: 16px; margin-bottom: 12px; transition: 0.3s; }
-.alert-box.found { background: #d4edda; color: #155724; border-color: #c3e6cb; transform: scale(1.01); }
+.alert-box { background: #fff3cd; color: #856404; border: 2px solid #ffeeba; padding: 12px; border-radius: 10px; font-weight: bold; font-size: 16px; margin-bottom: 12px; }
+.alert-box.found { background: #d4edda; color: #155724; border-color: #c3e6cb; }
 .alert-box.not-found { background: #f8d7da; color: #721c24; border-color: #f5c6cb; }
 
-/* Griglia Cartelle Giocatore (1 colonna su telefono, 2 colonne su iPad/Desktop) */
+/* Griglia Cartelle */
 .cards-grid { display: grid; grid-template-columns: 1fr; gap: 16px; margin-bottom: 20px; }
-
 .single-card-wrapper { background: white; padding: 10px; border-radius: 12px; box-shadow: 0 3px 8px rgba(0,0,0,0.1); }
 .card-title { font-weight: bold; color: #2c3e50; margin-bottom: 8px; text-align: left; font-size: 15px; }
 .tombola-card { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; background: #2c3e50; padding: 6px; border-radius: 8px; }
@@ -53,18 +73,18 @@ input[type="text"] { text-transform: uppercase; }
 .card-cell.empty { background: #bdc3c7; cursor: default; }
 .card-cell.marked { background: #c0392b; color: #ffffff; box-shadow: inset 0 0 0 3px #f1c40f; }
 
-/* --- OTTIMIZZAZIONE IPAD / TABLET E DESKTOP (da 768px in su) --- */
+/* IPAD / TABLET E DESKTOP */
 @media (min-width: 768px) {
     body { padding: 20px; }
     .cards-grid { grid-template-columns: repeat(2, 1fr); gap: 20px; }
     .card-cell { font-size: 20px; }
 }
 
-/* --- OTTIMIZZAZIONE CELLULARI PICCOLI (sotto 540px) --- */
+/* CELLULARI PICCOLI */
 @media (max-width: 540px) {
     body { padding: 8px; }
+    .prizes-grid { grid-template-columns: repeat(3, 1fr); }
     .board-grid { grid-template-columns: repeat(5, 1fr); gap: 5px; padding: 8px; }
-    .cell { font-size: 16px; }
     .single-card-wrapper { padding: 6px; }
     .tombola-card { gap: 2px; padding: 4px; }
     .card-cell { border-radius: 3px; aspect-ratio: 0.8; }
