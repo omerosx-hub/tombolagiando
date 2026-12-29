@@ -1,49 +1,73 @@
-* { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-body { background-color: #f4f1ea; color: #2c3e50; margin: 0; padding: 15px; text-align: center; }
-.container { max-width: 900px; margin: 0 auto; }
-h1 { color: #c0392b; margin-bottom: 20px; }
+* { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; -webkit-tap-highlight-color: transparent; }
+body { background-color: #f4f1ea; color: #2c3e50; margin: 0; padding: 12px; text-align: center; }
+.container { max-width: 1024px; margin: 0 auto; }
+h1 { color: #c0392b; margin: 10px 0 18px; font-size: clamp(24px, 5vw, 34px); }
 .hidden { display: none !important; }
 
-.card { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); max-width: 420px; margin: 0 auto; }
-.input-label { display: block; text-align: left; font-weight: bold; margin-bottom: 5px; font-size: 14px; color: #555; }
-input[type="text"], .select-box { width: 100%; padding: 12px; margin-bottom: 15px; border: 2px solid #ddd; border-radius: 8px; font-size: 16px; text-align: center; background: white; }
+.card { background: white; padding: 22px; border-radius: 14px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); max-width: 440px; margin: 0 auto; }
+.input-label { display: block; text-align: left; font-weight: bold; margin-bottom: 6px; font-size: 15px; color: #555; }
+input[type="text"], .select-box { width: 100%; padding: 12px; margin-bottom: 15px; border: 2px solid #ddd; border-radius: 10px; font-size: 16px; text-align: center; background: white; }
 input[type="text"] { text-transform: uppercase; }
 .divider { border: 0; border-top: 1px solid #eee; margin: 15px 0; }
-.warning-text { color: #c0392b; font-size: 13px; font-weight: bold; margin-top: -5px; }
+.warning-text { color: #c0392b; font-size: 14px; font-weight: bold; margin-top: -5px; }
 
 .btn-group { display: flex; flex-direction: column; gap: 10px; }
-.btn { padding: 12px 20px; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.2s; }
+.btn { padding: 14px 20px; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.2s; touch-action: manipulation; }
 .btn:disabled { background-color: #bdc3c7 !important; cursor: not-allowed; opacity: 0.7; }
 .btn.primary { background-color: #c0392b; color: white; }
 .btn.primary:hover:not(:disabled) { background-color: #a93226; }
-.btn.secondary { background-color: #27ae60; color: white; }
+.btn.secondary { background-color: #27ae60; color: white; width: 100%; max-width: 400px; }
 .btn.secondary:hover { background-color: #219150; }
-.btn.danger { background-color: #7f8c8d; color: white; font-size: 13px; padding: 8px 14px; }
-.btn.big { font-size: 20px; padding: 15px 30px; }
-.host-sub-buttons { display: flex; gap: 8px; }
+.btn.danger { background-color: #7f8c8d; color: white; font-size: 14px; padding: 10px 14px; }
+.btn.big { font-size: 20px; padding: 16px 32px; width: 100%; }
+.host-sub-buttons { display: flex; gap: 8px; width: 100%; justify-content: center; }
+.voice-toggle { font-size: 15px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+.voice-toggle input { width: 18px; height: 18px; }
 
 /* Controlli Tabellone */
-.controls { display: flex; flex-wrap: wrap; justify-content: space-around; align-items: center; background: white; padding: 15px; border-radius: 12px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); gap: 15px; }
-#host-last-num { font-size: 48px; font-weight: bold; color: #c0392b; background: #fadbd8; width: 90px; height: 90px; line-height: 90px; border-radius: 50%; margin: 5px auto 0; }
-.action-buttons { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.controls { display: flex; flex-wrap: wrap; justify-content: space-around; align-items: center; background: white; padding: 15px; border-radius: 14px; margin-bottom: 18px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); gap: 15px; }
+#host-last-num { font-size: 46px; font-weight: bold; color: #c0392b; background: #fadbd8; width: 88px; height: 88px; line-height: 88px; border-radius: 50%; margin: 6px auto 0; }
+.action-buttons { display: flex; flex-direction: column; gap: 10px; align-items: center; min-width: 240px; }
 
 /* Griglia Tabellone 9x10 */
-.board-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; background: white; padding: 10px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
-.cell { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; background: #ecf0f1; border-radius: 6px; font-weight: bold; font-size: 16px; color: #7f8c8d; }
-.cell.drawn { background: #c0392b; color: white; transform: scale(1.05); transition: 0.3s; }
+.board-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; background: white; padding: 12px; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+.cell { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; background: #ecf0f1; border-radius: 8px; font-weight: bold; font-size: clamp(14px, 2.2vw, 20px); color: #7f8c8d; }
+.cell.drawn { background: #c0392b; color: white; transform: scale(1.04); transition: 0.25s; box-shadow: 0 2px 5px rgba(192, 57, 43, 0.4); }
 
-/* Cartelle Giocatore */
-.player-header { display: flex; justify-content: space-between; align-items: center; background: white; padding: 10px 15px; border-radius: 8px; margin-bottom: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
-.last-number-mini strong { font-size: 22px; color: #c0392b; }
+/* Intestazione e Avvisi Giocatore */
+.player-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; background: white; padding: 12px 16px; border-radius: 10px; margin-bottom: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); gap: 10px; }
+.last-number-mini strong { font-size: 24px; color: #c0392b; }
+.hint { font-size: 14px; color: #666; margin: 8px 0 14px; }
 
-.alert-box { background: #fff3cd; color: #856404; border: 2px solid #ffeeba; padding: 12px; border-radius: 8px; font-weight: bold; font-size: 16px; margin-bottom: 15px; transition: 0.3s; }
-.alert-box.found { background: #d4edda; color: #155724; border-color: #c3e6cb; transform: scale(1.02); }
+.alert-box { background: #fff3cd; color: #856404; border: 2px solid #ffeeba; padding: 12px; border-radius: 10px; font-weight: bold; font-size: 16px; margin-bottom: 12px; transition: 0.3s; }
+.alert-box.found { background: #d4edda; color: #155724; border-color: #c3e6cb; transform: scale(1.01); }
 .alert-box.not-found { background: #f8d7da; color: #721c24; border-color: #f5c6cb; }
 
-.single-card-wrapper { background: white; padding: 10px; border-radius: 12px; margin-bottom: 18px; box-shadow: 0 3px 8px rgba(0,0,0,0.1); }
+/* Griglia Cartelle Giocatore (1 colonna su telefono, 2 colonne su iPad/Desktop) */
+.cards-grid { display: grid; grid-template-columns: 1fr; gap: 16px; margin-bottom: 20px; }
+
+.single-card-wrapper { background: white; padding: 10px; border-radius: 12px; box-shadow: 0 3px 8px rgba(0,0,0,0.1); }
 .card-title { font-weight: bold; color: #2c3e50; margin-bottom: 8px; text-align: left; font-size: 15px; }
 .tombola-card { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; background: #2c3e50; padding: 6px; border-radius: 8px; }
-.card-cell { aspect-ratio: 0.85; background: white; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: bold; border-radius: 4px; cursor: pointer; user-select: none; }
+.card-cell { aspect-ratio: 0.9; background: white; display: flex; align-items: center; justify-content: center; font-size: clamp(15px, 3.8vw, 22px); font-weight: bold; border-radius: 5px; cursor: pointer; user-select: none; touch-action: manipulation; }
 .card-cell.empty { background: #bdc3c7; cursor: default; }
-.card-cell.marked { background: #f1c40f; color: #c0392b; position: relative; }
-.card-cell.marked::after { content: "\1FA99"; position: absolute; font-size: 22px; opacity: 0.85; }
+.card-cell.marked { background: #c0392b; color: #ffffff; box-shadow: inset 0 0 0 3px #f1c40f; }
+
+/* --- OTTIMIZZAZIONE IPAD / TABLET E DESKTOP (da 768px in su) --- */
+@media (min-width: 768px) {
+    body { padding: 20px; }
+    .cards-grid { grid-template-columns: repeat(2, 1fr); gap: 20px; }
+    .card-cell { font-size: 20px; }
+}
+
+/* --- OTTIMIZZAZIONE CELLULARI PICCOLI (sotto 540px) --- */
+@media (max-width: 540px) {
+    body { padding: 8px; }
+    .board-grid { grid-template-columns: repeat(5, 1fr); gap: 5px; padding: 8px; }
+    .cell { font-size: 16px; }
+    .single-card-wrapper { padding: 6px; }
+    .tombola-card { gap: 2px; padding: 4px; }
+    .card-cell { border-radius: 3px; aspect-ratio: 0.8; }
+    .card-cell.marked { box-shadow: inset 0 0 0 2px #f1c40f; }
+    .action-buttons { width: 100%; }
+}

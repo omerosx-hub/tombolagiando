@@ -1,7 +1,7 @@
 const host = ["https://www", "gstatic", "com"].join(".");
 const base = host + "/firebasejs/11.0.1/";
 const { initializeApp } = await import(base + "firebase-app.js");
-const { getDatabase, ref, set, update, onValue } = await import(base + "firebase-database.js");
+const { getDatabase, ref, set, update, onValue, onDisconnect } = await import(base + "firebase-database.js");
 
 const firebaseConfig = {
   apiKey: "AIzaSyBi5VF3m3B0kV4y8B1PEDzQiRxHZYJvCFE",
@@ -16,10 +16,9 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 
-
 let roomCode = "";
 let drawnNumbers = [];
-let playerCards = []; // Salva i numeri di tutte le cartelle del giocatore
+let playerCards = [];
 
 // --- CONTROLLO IN TEMPO REALE SE IL TABELLONE È GIÀ PRESO ---
 const roomInput = document.getElementById('room-code');
@@ -37,7 +36,7 @@ function watchHostStatus() {
         
         if (isTaken) {
             hostBtn.disabled = true;
-            hostBtn.innerText = "Tabellone già occupato";
+            hostBtn.innerText = "Tabellone gi\u00E0 occupato";
             msg.classList.remove('hidden');
         } else {
             hostBtn.disabled = false;
@@ -48,7 +47,7 @@ function watchHostStatus() {
 }
 
 roomInput.addEventListener('input', watchHostStatus);
-watchHostStatus(); // Controlla subito all'avvio
+watchHostStatus();
 
 // --- SINTESI VOCALE ---
 function speakNumber(num, isPlayer = false) {
@@ -70,8 +69,9 @@ window.startHost = function() {
     roomCode = roomInput.value.trim().toUpperCase();
     if (!roomCode) return alert("Inserisci un codice stanza!");
 
-    // Segna su Firebase che il tabellone è attivo
-    update(ref(db, 'rooms/' + roomCode), { hostActive: true });
+    const hostRef = ref(db, 'rooms/' + roomCode + '/hostActive');
+    set(hostRef, true);
+    onDisconnect(hostRef).set(false);
 
     document.getElementById('setup-screen').classList.add('hidden');
     document.getElementById('host-screen').classList.remove('hidden');
@@ -161,8 +161,19 @@ window.startPlayer = function() {
     window.generateAllCards();
 
     let previousLast = null;
-    onValue(ref(db, 'rooms/' + roomCode + '/last'), (snapshot) => {
-        const lastNum = snapshot.val() || '-';
+    onValue(ref(db, 'rooms/' + roomCode), (snapshot) => {
+        const data = snapshot.val() || {};
+        const drawn = data.drawn || [];
+        const lastNum = data.last || '-';
+        const changeBtn = document.getElementById('change-cards-btn');
+
+        // Nasconde il tasto "Cambia tutte le Cartelle" se la partita è già iniziata
+        if (drawn.length > 0 || lastNum !== '-') {
+            changeBtn.classList.add('hidden');
+        } else {
+            changeBtn.classList.remove('hidden');
+        }
+
         document.getElementById('player-last-num').innerText = lastNum;
         
         if (lastNum !== '-' && lastNum !== previousLast) {
@@ -189,7 +200,7 @@ function checkNumberInCards(num) {
         alertBox.innerText = `Numero ${num} presente in: ${matchingCards.join(', ')}!`;
     } else {
         alertBox.classList.add('not-found');
-        alertBox.innerText = `Il numero ${num} non è presente nelle tue cartelle.`;
+        alertBox.innerText = `Il numero ${num} non \u00E8 presente nelle tue cartelle.`;
     }
 }
 
@@ -206,7 +217,7 @@ window.generateAllCards = function() {
 
     const alertBox = document.getElementById('number-alert');
     alertBox.className = 'alert-box';
-    alertBox.innerText = "Nuove cartelle pronte! Attendi il prossimo numero.";
+    alertBox.innerText = "Cartelle pronte! Attendi il primo numero.";
 };
 
 function createSingleCard(container, cardNumber) {

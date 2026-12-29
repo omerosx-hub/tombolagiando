@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Tombola Online Sincronizzata</title>
     <link rel="stylesheet" href="style.css">
 </head>
@@ -18,7 +18,7 @@
             
             <div class="btn-group">
                 <button id="host-btn" onclick="startHost()" class="btn primary">Sono il Tabellone (Banco)</button>
-                <div id="host-taken-msg" class="warning-text hidden">Tabellone già preso in questa stanza</div>
+                <div id="host-taken-msg" class="warning-text hidden">Tabellone gi&agrave; preso in questa stanza</div>
                 
                 <hr class="divider">
                 
@@ -66,12 +66,11 @@
                 </label>
             </div>
 
-            <!-- Messaggio presenza numero -->
             <div id="number-alert" class="alert-box">In attesa del primo numero...</div>
 
             <p class="hint">Tocca i numeri sulle tue cartelle per segnarli!</p>
-            <div id="player-cards-container"></div>
-            <button onclick="generateAllCards()" class="btn secondary">Cambia tutte le Cartelle</button>
+            <div id="player-cards-container" class="cards-grid"></div>
+            <button id="change-cards-btn" onclick="generateAllCards()" class="btn secondary">Cambia tutte le Cartelle</button>
         </div>
     </div>
 
