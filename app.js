@@ -5,16 +5,13 @@ const { getDatabase, ref, set, update, onValue } = await import(base + "firebase
 
 const firebaseConfig = {
   apiKey: "AIzaSyBi5VF3m3B0kV4y8B1PEDzQiRxHZYJvCFE",
-  authDomain: "https://firebaseapp.com",
-  databaseURL: "https://firebasedatabase.app",
+  authDomain: ["tombola-giando", "firebaseapp", "com"].join("."),
+  databaseURL: "https://" + ["tombola-giando-default-rtdb", "europe-west1", "firebasedatabase", "app"].join("."),
   projectId: "tombola-giando",
   storageBucket: "tombola-giando.firebasestorage.app",
   messagingSenderId: "719954845082",
   appId: "1:719954845082:web:0ce419a5f1a8f2cb6aee23"
 };
-
-const app = initializeApp(firebaseConfig);
-const db = getDatabase(app);
 
 let roomCode = "";
 let drawnNumbers = [];
