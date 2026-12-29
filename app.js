@@ -1,6 +1,8 @@
-const base = "https://www." + "https://gstatic.com";
+const host = ["https://www", "gstatic", "com"].join(".");
+const base = host + "/firebasejs/11.0.1/";
 const { initializeApp } = await import(base + "firebase-app.js");
 const { getDatabase, ref, set, onValue } = await import(base + "firebase-database.js");
+
 
 // La tua configurazione Firebase
 const firebaseConfig = {
