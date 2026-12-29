@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tombola Online Sincronizzata</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>?? Tombola Online</h1>
+
+        <!-- Schermata di selezione ruolo -->
+        <div id="setup-screen" class="card">
+            <h2>Scegli come partecipare</h2>
+            <input type="text" id="room-code" placeholder="Codice Stanza (es. NATALE26)" value="NATALE26">
+            <div class="btn-group">
+                <button onclick="startHost()" class="btn primary">Sono il Tabellone (Banco)</button>
+                <button onclick="startPlayer()" class="btn secondary">Sono un Giocatore (Cartella)</button>
+            </div>
+        </div>
+
+        <!-- Schermata Tabellone (Host) -->
+        <div id="host-screen" class="hidden">
+            <div class="controls">
+                <div class="last-number-box">
+                    <span>Ultimo estratto:</span>
+                    <div id="host-last-num">-</div>
+                </div>
+                <div class="action-buttons">
+                    <button onclick="drawNumber()" id="draw-btn" class="btn primary big">Estrai Numero</button>
+                    <label class="voice-toggle">
+                        <input type="checkbox" id="voice-enabled" checked> ?? Voce attiva
+                    </label>
+                    <button onclick="resetGame()" class="btn danger">Nuova Partita</button>
+                </div>
+            </div>
+            <div id="board" class="board-grid"></div>
+        </div>
+
+        <!-- Schermata Giocatore (Cartella) -->
+        <div id="player-screen" class="hidden">
+            <div class="player-header">
+                <div>Stanza: <strong id="display-room"></strong></div>
+                <div class="last-number-mini">Ultimo uscito: <strong id="player-last-num">-</strong></div>
+                <label class="voice-toggle">
+                    <input type="checkbox" id="player-voice-enabled"> ?? Voce
+                </label>
+            </div>
+            <p class="hint">Tocca i numeri sulla tua cartella per segnarli!</p>
+            <div id="player-card" class="tombola-card"></div>
+            <button onclick="generateCard()" class="btn secondary">Cambia Cartella</button>
+        </div>
+    </div>
+
+    <!-- SDK Firebase v8 per semplicità d'uso senza bundler -->
+    <script src="https://gstatic.com"></script>
+    <script src="https://gstatic.com"></script>
+    <script src="app.js"></script>
+</body>
+</html>
