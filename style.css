@@ -2,16 +2,18 @@
 body { background-color: #f4f1ea; color: #2c3e50; margin: 0; padding: 12px; text-align: center; }
 .container { max-width: 1050px; margin: 0 auto; }
 h1 { color: #c0392b; margin: 8px 0 16px; font-size: clamp(24px, 5vw, 34px); }
+.app-title { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.avatar-circle { width: 54px; height: 54px; border-radius: 50%; object-fit: cover; object-position: center 20%; border: 3px solid #c0392b; box-shadow: 0 2px 6px rgba(0,0,0,0.2); background: white; flex-shrink: 0; }
 .hidden { display: none !important; }
 
 .card { background: white; padding: 22px; border-radius: 14px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); max-width: 450px; margin: 0 auto; }
 .input-label { display: block; text-align: left; font-weight: bold; margin-bottom: 5px; font-size: 14px; color: #555; }
 input[type="text"], input[type="number"], .select-box { width: 100%; padding: 12px; margin-bottom: 12px; border: 2px solid #ddd; border-radius: 10px; font-size: 16px; text-align: center; background: white; }
 .uppercase-input { text-transform: uppercase; }
-.host-setup-box { background: #fdf2f2; padding: 12px; border-radius: 10px; border: 1px solid #f5c6cb; }
 .player-setup-box { background: #eafaf1; padding: 12px; border-radius: 10px; border: 1px solid #c3e6cb; }
+.host-setup-box { background: #fdf2f2; padding: 12px; border-radius: 10px; border: 1px solid #f5c6cb; }
 .divider { border: 0; border-top: 1px solid #eee; margin: 14px 0; }
-.warning-text { color: #c0392b; font-size: 13px; font-weight: bold; margin: -4px 0 10px; }
+.warning-text { color: #c0392b; font-size: 13px; font-weight: bold; margin: 4px 0 8px; }
 
 .btn-group { display: flex; flex-direction: column; gap: 8px; }
 .btn { padding: 13px 18px; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.2s; touch-action: manipulation; width: 100%; }
@@ -35,10 +37,13 @@ input[type="text"], input[type="number"], .select-box { width: 100%; padding: 12
 .prize-item.won { background: rgba(231, 76, 60, 0.35); text-decoration: line-through; opacity: 0.75; }
 .prize-item.won strong { color: #e74c3c; }
 
-/* Bacheca Eventi / Vincite */
+/* Bacheca Eventi e Riepilogo Finale */
 .events-box { background: #fff8e1; border: 2px solid #f1c40f; color: #2c3e50; padding: 12px; border-radius: 10px; margin-bottom: 14px; text-align: left; font-size: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
 .event-row { padding: 4px 0; border-bottom: 1px dashed #e0d090; }
 .event-row:last-child { border-bottom: none; }
+
+.summary-box { background: #ffffff; border: 3px solid #27ae60; padding: 16px; border-radius: 14px; margin-bottom: 18px; box-shadow: 0 4px 15px rgba(39, 174, 96, 0.25); text-align: left; }
+.summary-box h2 { margin: 0 0 12px; color: #27ae60; font-size: 20px; text-align: center; }
 
 /* Tasto Dichiarazione Vincita */
 .claim-bar { margin-bottom: 14px; }
@@ -50,12 +55,15 @@ input[type="text"], input[type="number"], .select-box { width: 100%; padding: 12
 #host-last-num { font-size: 44px; font-weight: bold; color: #c0392b; background: #fadbd8; width: 84px; height: 84px; line-height: 84px; border-radius: 50%; margin: 5px auto 0; }
 .action-buttons { display: flex; flex-direction: column; gap: 10px; align-items: center; min-width: 240px; }
 
-/* Griglia Tabellone 9x10 */
-.board-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; background: white; padding: 12px; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-bottom: 20px; }
-.cell { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; background: #ecf0f1; border-radius: 8px; font-weight: bold; font-size: clamp(14px, 2.2vw, 20px); color: #7f8c8d; }
-.cell.drawn { background: #c0392b; color: white; transform: scale(1.04); transition: 0.25s; }
+/* Griglia Tabellone a 6 Cartelle */
+.board-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; background: #dfe6e9; padding: 12px; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-bottom: 20px; }
+.board-subcard { background: white; border: 2px solid #b2bec3; border-radius: 10px; padding: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+.board-subcard-title { font-size: 12px; font-weight: bold; color: #636e72; text-align: left; margin-bottom: 4px; padding-left: 2px; }
+.board-subcard-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.cell { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; background: #ecf0f1; border-radius: 6px; font-weight: bold; font-size: clamp(13px, 2vw, 18px); color: #636e72; }
+.cell.drawn { background: #c0392b; color: white; transform: scale(1.04); transition: 0.25s; box-shadow: 0 2px 4px rgba(192, 57, 43, 0.35); }
 
-/* Tabella Debiti Giocatori (Tabellone) */
+/* Tabella Debiti Giocatori */
 .debts-box { background: white; padding: 16px; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-bottom: 20px; text-align: left; }
 .debts-box h3 { margin: 0 0 12px; color: #2c3e50; font-size: 18px; }
 .debts-table { width: 100%; border-collapse: collapse; font-size: 15px; }
@@ -65,7 +73,7 @@ input[type="text"], input[type="number"], .select-box { width: 100%; padding: 12
 .debt-amount { font-weight: bold; color: #c0392b; }
 .debt-banco { color: #27ae60; font-weight: bold; }
 
-/* Intestazione e Avvisi Giocatore */
+/* Intestazione, Avvisi e Cartelle Giocatore */
 .player-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; background: white; padding: 10px 15px; border-radius: 10px; margin-bottom: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); gap: 8px; font-size: 15px; }
 .last-number-mini strong { font-size: 22px; color: #c0392b; }
 .hint { font-size: 14px; color: #666; margin: 8px 0 14px; }
@@ -74,7 +82,6 @@ input[type="text"], input[type="number"], .select-box { width: 100%; padding: 12
 .alert-box.found { background: #d4edda; color: #155724; border-color: #c3e6cb; }
 .alert-box.not-found { background: #f8d7da; color: #721c24; border-color: #f5c6cb; }
 
-/* Griglia Cartelle */
 .cards-grid { display: grid; grid-template-columns: 1fr; gap: 16px; margin-bottom: 20px; }
 .single-card-wrapper { background: white; padding: 10px; border-radius: 12px; box-shadow: 0 3px 8px rgba(0,0,0,0.1); }
 .card-title { font-weight: bold; color: #2c3e50; margin-bottom: 8px; text-align: left; font-size: 15px; }
@@ -94,7 +101,7 @@ input[type="text"], input[type="number"], .select-box { width: 100%; padding: 12
 @media (max-width: 540px) {
     body { padding: 8px; }
     .prizes-grid { grid-template-columns: repeat(3, 1fr); }
-    .board-grid { grid-template-columns: repeat(5, 1fr); gap: 5px; padding: 8px; }
+    .board-grid { grid-template-columns: 1fr; gap: 10px; padding: 8px; }
     .single-card-wrapper { padding: 6px; }
     .tombola-card { gap: 2px; padding: 4px; }
     .card-cell { border-radius: 3px; aspect-ratio: 0.8; }

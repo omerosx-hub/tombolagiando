@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Tombola Online Sincronizzata</title>
-    <link rel="stylesheet" href="style.css?v=5">
+    <link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 		<h1 class="app-title" style="display:flex; align-items:center; justify-content:center; gap:12px;">
@@ -72,6 +72,22 @@
 
         <!-- Bacheca Eventi / Vincite in tempo reale -->
         <div id="events-banner" class="events-box hidden"></div>
+
+        <!-- Riepilogo Finale Partita (Appare dopo la Tombola) -->
+        <div id="final-summary-panel" class="summary-box hidden">
+            <h2>&#127942; Partita Terminata - Riepilogo Vincite</h2>
+            <table class="debts-table">
+                <thead>
+                    <tr>
+                        <th>Vincitore</th>
+                        <th>Premi Vinti</th>
+                        <th>Totale Vinto</th>
+                    </tr>
+                </thead>
+                <tbody id="final-summary-list"></tbody>
+            </table>
+        </div>
+
 
         <!-- Schermata Tabellone (Host) -->
         <div id="host-screen" class="hidden">
@@ -145,6 +161,6 @@
 
     </div>
 
-    <script type="module" src="app.js?v=5"></script>
+    <script type="module" src="app.js?v=7"></script>
 </body>
 </html>
