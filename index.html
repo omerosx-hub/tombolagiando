@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Tombola Online Sincronizzata</title>
-    <link rel="stylesheet" href="style.css?v=4">
+    <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 		<h1 class="app-title" style="display:flex; align-items:center; justify-content:center; gap:12px;">
@@ -127,6 +127,9 @@
                 <label class="voice-toggle">
                     <input type="checkbox" id="player-voice-enabled" checked> Voce
                 </label>
+                <label class="voice-toggle">
+                    <input type="checkbox" id="player-hints-enabled" checked onchange="toggleHintsVisibility()"> Suggerimenti
+                </label>
             </div>
 
             <div id="number-alert" class="alert-box">In attesa del primo numero...</div>
@@ -135,12 +138,13 @@
                 <button id="player-claim-btn" onclick="claimPrize()" class="btn claim-btn">Dichiara Vincita!</button>
             </div>
 
-            <p class="hint">Tocca i numeri sulle tue cartelle per segnarli e premi il tasto per dichiarare il premio!</p>
+            <p class="hint">Tocca i numeri usciti sulle tue cartelle per segnarli e premi il tasto per dichiarare il premio!</p>
             <div id="player-cards-container" class="cards-grid"></div>
             <button id="change-cards-btn" onclick="generateAllCards()" class="btn secondary">Cambia tutte le Cartelle</button>
         </div>
+
     </div>
 
-    <script type="module" src="app.js?v=2"></script>
+    <script type="module" src="app.js?v=5"></script>
 </body>
 </html>

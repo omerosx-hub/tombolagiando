@@ -406,7 +406,7 @@ function evaluateHostBoardForClaim() {
     }
 
     if (validCardFound) {
-        const cardLabel = `Tabellone (Cartella Banco #${validCardFound})`;
+        const cardLabel = `Tabellone (Cartella Banco ${validCardFound})`;
         pendingClaim = { prize: nextPrize, cardLabel };
         claimBtn.innerText = `Dichiara ${nextPrize.label} (${cardLabel})!`;
         claimBar.classList.remove('hidden');
@@ -416,6 +416,18 @@ function evaluateHostBoardForClaim() {
     }
 }
 
+window.toggleHintsVisibility = function() {
+    const hintsToggle = document.getElementById('player-hints-enabled');
+    const alertBox = document.getElementById('number-alert');
+    if (!hintsToggle || !alertBox) return;
+
+    if (hintsToggle.checked) {
+        alertBox.classList.remove('hidden');
+    } else {
+        alertBox.classList.add('hidden');
+    }
+};
+
 window.startPlayer = async function() {
     operatorName = nameInput.value.trim();
     roomCode = roomsSelect.value;
@@ -424,7 +436,6 @@ window.startPlayer = async function() {
     if (!operatorName) return alert("Inserisci il tuo nome prima di iniziare!");
     if (!roomCode) return alert("Seleziona una stanza attiva dall'elenco!");
 
-    // Sblocca immediatamente la sintesi vocale sul telefono/tablet al tocco del tasto
     unlockSpeech();
 
     const snap = await get(ref(db, 'rooms/' + roomCode));
@@ -454,6 +465,7 @@ window.startPlayer = async function() {
     document.getElementById('display-room').innerText = roomCode;
 
     window.generateAllCards();
+    window.toggleHintsVisibility();
 
     let previousLast = null;
     onValue(ref(db, 'rooms/' + roomCode), (snapshot) => {
@@ -482,7 +494,7 @@ function checkNumberInCards(num) {
 
     myCards.forEach(card => {
         const allNums = card.rows.flat().filter(n => n !== 0);
-        if (allNums.includes(num)) matchingCards.push("Cartella #" + card.id);
+        if (allNums.includes(num)) matchingCards.push("Cartella " + card.id);
     });
 
     alertBox.classList.remove('found', 'not-found');
@@ -516,7 +528,7 @@ function createSingleCard(container, cardNumber) {
     wrapper.className = 'single-card-wrapper';
     const title = document.createElement('div');
     title.className = 'card-title';
-    title.innerText = `Cartella #${cardNumber}`;
+    title.innerText = `Cartella ${cardNumber}`;
     wrapper.appendChild(title);
 
     const cardGrid = document.createElement('div');
@@ -555,6 +567,11 @@ function createSingleCard(container, cardNumber) {
                 cell.className = 'card-cell';
                 cell.innerText = val;
                 cell.onclick = () => {
+                    // Impedisce di segnare un numero non ancora estratto
+                    if (!drawnNumbers.includes(val)) {
+                        alert(`Il numero ${val} non \u00E8 ancora uscito!`);
+                        return;
+                    }
                     cell.classList.toggle('marked');
                     if (cell.classList.contains('marked')) markedSet.add(val);
                     else markedSet.delete(val);
@@ -609,7 +626,7 @@ function evaluateMyCardsForClaim() {
     }
 
     if (validCardFound) {
-        const cardLabel = `Cartella #${validCardFound}`;
+        const cardLabel = `Cartella ${validCardFound}`;
         pendingClaim = { prize: nextPrize, cardLabel };
         claimBtn.innerText = `Dichiara ${nextPrize.label} (${cardLabel})!`;
         claimBar.classList.remove('hidden');
