@@ -34,6 +34,9 @@ const PRIZE_LEVELS = [
 ];
 
 const roomInput = document.getElementById('room-code');
+const roomsSelect = document.getElementById('active-rooms-select');
+const nameInput = document.getElementById('player-name');
+
 function generateDefaultRoomCode() {
     const now = new Date();
     const gg = String(now.getDate()).padStart(2, '0');
@@ -45,8 +48,6 @@ function generateDefaultRoomCode() {
     return `${gg}${mm}${aa}_${hh}${min}${ss}`;
 }
 roomInput.value = generateDefaultRoomCode();
-const roomsSelect = document.getElementById('active-rooms-select');
-const nameInput = document.getElementById('player-name');
 
 // --- ASCOLTO TUTTE LE STANZE ATTIVE ---
 onValue(ref(db, 'rooms'), (snapshot) => {
@@ -78,7 +79,6 @@ onValue(ref(db, 'rooms'), (snapshot) => {
 });
 
 function updateSetupValidation() {
-    // 1. Validazione lato Giocatore (stanza selezionata dal menu)
     const selectedPlayerRoom = roomsSelect.value;
     const playerBtn = document.getElementById('player-btn');
     const gameMsg = document.getElementById('game-started-msg');
@@ -96,7 +96,6 @@ function updateSetupValidation() {
         gameMsg.classList.add('hidden');
     }
 
-    // 2. Validazione lato Tabellone (codice digitato)
     const typedHostRoom = roomInput.value.trim().toUpperCase();
     const hostBtn = document.getElementById('host-btn');
     const hostMsg = document.getElementById('host-taken-msg');
@@ -110,7 +109,6 @@ function updateSetupValidation() {
         hostMsg.classList.add('hidden');
     }
 
-    // 3. Controllo nome duplicato
     const typedName = nameInput.value.trim().toLowerCase();
     const nameMsg = document.getElementById('name-taken-msg');
     const targetRoom = selectedPlayerRoom || typedHostRoom;
@@ -134,8 +132,6 @@ function updateSetupValidation() {
 roomsSelect.addEventListener('change', updateSetupValidation);
 roomInput.addEventListener('input', updateSetupValidation);
 nameInput.addEventListener('input', updateSetupValidation);
-
-// --- SBLOCCO E GESTIONE SINTESI VOCALE (ANCHE SU CELLULARI/IPAD) ---
 function unlockSpeech() {
     if ('speechSynthesis' in window) {
         const silent = new SpeechSynthesisUtterance("");
@@ -160,6 +156,7 @@ function speakText(text, isPlayer = false) {
 function formatEuro(val) {
     return val.toFixed(2).replace('.', ',') + " \u20AC";
 }
+
 function buildHostBoardCards() {
     let cards = [];
     for (let c = 0; c < 6; c++) {
@@ -369,6 +366,21 @@ window.resetGame = function() {
     }
 };
 
+// Controlla numeri consecutivi/attaccati sulla stessa riga
+function hasConsecutiveRowMatch(rowArray, isValidFn, targetCount) {
+    let consecutive = 0;
+    for (let i = 0; i < rowArray.length; i++) {
+        const val = rowArray[i];
+        if (val !== 0 && isValidFn(val)) {
+            consecutive++;
+            if (consecutive >= targetCount) return true;
+        } else {
+            consecutive = 0;
+        }
+    }
+    return false;
+}
+
 function evaluateHostBoardForClaim() {
     const claimBar = document.getElementById('host-claim-bar');
     const claimBtn = document.getElementById('host-claim-btn');
@@ -396,7 +408,7 @@ function evaluateHostBoardForClaim() {
             }
         } else {
             for (const row of card.rows) {
-                if (row.filter(n => drawnNumbers.includes(n)).length >= nextPrize.count) {
+                if (hasConsecutiveRowMatch(row, (n) => drawnNumbers.includes(n), nextPrize.count)) {
                     validCardFound = card.id;
                     break;
                 }
@@ -567,7 +579,6 @@ function createSingleCard(container, cardNumber) {
                 cell.className = 'card-cell';
                 cell.innerText = val;
                 cell.onclick = () => {
-                    // Impedisce di segnare un numero non ancora estratto
                     if (!drawnNumbers.includes(val)) {
                         alert(`Il numero ${val} non \u00E8 ancora uscito!`);
                         return;
@@ -615,8 +626,8 @@ function evaluateMyCardsForClaim() {
             }
         } else {
             for (const row of card.rows) {
-                const rowNums = row.filter(n => n !== 0);
-                if (rowNums.filter(n => card.marked.has(n) && drawnNumbers.includes(n)).length >= nextPrize.count) {
+                const isValid = (n) => card.marked.has(n) && drawnNumbers.includes(n);
+                if (hasConsecutiveRowMatch(row, isValid, nextPrize.count)) {
                     validCardFound = card.id;
                     break;
                 }
