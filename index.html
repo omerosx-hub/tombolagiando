@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Tombola Online Sincronizzata</title>
-    <link rel="stylesheet" href="style.css?v=9">
+    <link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 		<h1 class="app-title" style="display:flex; align-items:center; justify-content:center; gap:12px;">
@@ -17,7 +17,8 @@
         <!-- Schermata iniziale -->
         <div id="setup-screen" class="card">
             <h2>Entra nella partita</h2>
-            
+            <div id="setup-error-toast" class="error-toast hidden"></div>
+
             <label class="input-label">Il tuo Nome:</label>
             <input type="text" id="player-name" placeholder="Scrivi il tuo nome (es. Marco)">
             <div id="name-taken-msg" class="warning-text hidden">Questo nome &egrave; gi&agrave; in uso nella stanza! Scegline un altro.</div>
@@ -162,6 +163,6 @@
 
     </div>
 
-    <script type="module" src="app.js?v=9"></script>
+    <script type="module" src="app.js?v=11"></script>
 </body>
 </html>

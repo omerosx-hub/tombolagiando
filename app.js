@@ -316,9 +316,10 @@ window.startHost = async function() {
     roomCode = roomInput.value.trim().toUpperCase();
     const price = parseFloat(document.getElementById('card-price').value);
 
-    if (!operatorName) return alert("Inserisci il tuo nome prima di iniziare!");
-    if (!roomCode) return alert("Inserisci un codice stanza!");
-    if (isNaN(price) || price <= 0) return alert("Inserisci un costo valido per cartella!");
+    if (!operatorName) return showErrorMessage("Inserisci il tuo nome prima di iniziare!", true);
+    if (!roomCode) return showErrorMessage("Inserisci un codice stanza!", true);
+    if (isNaN(price) || price <= 0) return showErrorMessage("Inserisci un costo valido per cartella!", true);
+
 
     unlockSpeech();
 
@@ -326,7 +327,7 @@ window.startHost = async function() {
     const existing = snap.val() || {};
     if (existing.players) {
         const dup = Object.values(existing.players).some(p => p.name && p.name.toLowerCase() === operatorName.toLowerCase());
-        if (dup) return alert("Questo nome \u00E8 gi\u00E0 usato da un giocatore nella stanza!");
+        if (dup) return showErrorMessage("Questo nome \u00E8 gi\u00E0 usato da un giocatore nella stanza!", true);
     }
 
     isHostUser = true;
@@ -527,8 +528,9 @@ window.startPlayer = async function() {
     roomCode = roomsSelect.value;
     const count = parseInt(document.getElementById('card-count').value) || 1;
 
-    if (!operatorName) return alert("Inserisci il tuo nome prima di iniziare!");
-    if (!roomCode) return alert("Seleziona una stanza attiva dall'elenco!");
+    if (!operatorName) return showErrorMessage("Inserisci il tuo nome prima di iniziare!", true);
+    if (!roomCode) return showErrorMessage("Seleziona una stanza attiva dall'elenco!", true);
+
 
     unlockSpeech();
 
@@ -542,8 +544,9 @@ window.startPlayer = async function() {
         });
     }
     if (takenNames.includes(operatorName.toLowerCase())) {
-        return alert("Questo nome \u00E8 gi\u00E0 presente nella stanza! Scegli un nome diverso.");
+       return showErrorMessage("Questo nome \u00E8 gi\u00E0 presente nella stanza! Scegli un nome diverso.", true);
     }
+
 
     isHostUser = false;
     const playerRef = push(ref(db, 'rooms/' + roomCode + '/players'));
@@ -620,16 +623,18 @@ window.generateAllCards = function() {
 };
 
 let toastTimer = null;
-function showErrorMessage(msg) {
-    const toast = document.getElementById('error-toast');
+function showErrorMessage(msg, isSetup = false) {
+    const targetId = isSetup ? 'setup-error-toast' : 'error-toast';
+    const toast = document.getElementById(targetId);
     if (!toast) return;
     toast.innerText = msg;
     toast.classList.remove('hidden');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
         toast.classList.add('hidden');
-    }, 2500);
+    }, 3000);
 }
+
 
 function createSingleCard(container, cardNumber) {
     const wrapper = document.createElement('div');
