@@ -24,6 +24,7 @@ let myCards = [];
 let roomState = {};
 let pendingClaim = null;
 let allRoomsCache = {};
+let myClaimedPrizes = new Set();
 
 const PRIZE_LEVELS = [
     { key: 'ambo', label: 'AMBO', count: 2, pct: 0.05 },
@@ -434,6 +435,7 @@ window.drawNumber = function() {
 window.resetGame = function() {
     if (confirm("Vuoi davvero azzerare il tabellone e iniziare una nuova partita?")) {
         const price = parseFloat(document.getElementById('card-price').value) || 1.00;
+        myClaimedPrizes.clear();
         set(ref(db, 'rooms/' + roomCode), {
             hostActive: true,
             hostName: operatorName,
@@ -473,7 +475,9 @@ function evaluateHostBoardForClaim() {
 
     const claimed = roomState.claimed || {};
     const currentTurn = drawnNumbers.length;
-    const nextPrize = PRIZE_LEVELS.find(p => !claimed[p.key] || claimed[p.key].turn === currentTurn);
+    const nextPrize = PRIZE_LEVELS.find(p => 
+        !claimed[p.key] || (claimed[p.key].turn === currentTurn && !myClaimedPrizes.has(p.key))
+    );
 
     if (!nextPrize) {
         claimBar.classList.add('hidden');
@@ -688,7 +692,10 @@ function evaluateMyCardsForClaim() {
 
     const claimed = roomState.claimed || {};
     const currentTurn = drawnNumbers.length;
-    const nextPrize = PRIZE_LEVELS.find(p => !claimed[p.key] || claimed[p.key].turn === currentTurn);
+    const nextPrize = PRIZE_LEVELS.find(p => 
+        !claimed[p.key] || (claimed[p.key].turn === currentTurn && !myClaimedPrizes.has(p.key))
+    );
+
 
     if (!nextPrize) {
         claimBar.classList.add('hidden');
@@ -731,6 +738,7 @@ window.claimPrize = function() {
     if (!pendingClaim) return;
 
     const { prize, cardLabel } = pendingClaim;
+	myClaimedPrizes.add(prize.key);
     const price = parseFloat(roomState.cardPrice) || 0;
     const totalCards = parseInt(roomState.totalCards) || 0;
     const amountStr = formatEuro(price * totalCards * prize.pct);
