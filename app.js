@@ -619,9 +619,22 @@ window.generateAllCards = function() {
     evaluateMyCardsForClaim();
 };
 
+let toastTimer = null;
+function showErrorMessage(msg) {
+    const toast = document.getElementById('error-toast');
+    if (!toast) return;
+    toast.innerText = msg;
+    toast.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+    }, 2500);
+}
+
 function createSingleCard(container, cardNumber) {
     const wrapper = document.createElement('div');
     wrapper.className = 'single-card-wrapper';
+
     const title = document.createElement('div');
     title.className = 'card-title';
     title.innerText = `Cartella ${cardNumber}`;
@@ -645,42 +658,62 @@ function createSingleCard(container, cardNumber) {
     }
 
     for (let c = 0; c < 9; c++) {
-        let colNums = [grid[0][c], grid[1][c], grid[2][c]].filter(n => n !== 0).sort((a, b) => a - b);
+        let colNums = [grid[0][c], grid[1][c], grid[2][c]]
+            .filter(n => n !== 0)
+            .sort((a, b) => a - b);
         let idx = 0;
         for (let r = 0; r < 3; r++) {
-            if (grid[r][c] !== 0) grid[r][c] = colNums[idx++];
+            if (grid[r][c] !== 0) {
+                grid[r][c] = colNums[idx++];
+            }
         }
     }
 
     const markedSet = new Set();
+
     for (let r = 0; r < 3; r++) {
         for (let c = 0; c < 9; c++) {
             const cell = document.createElement('div');
             const val = grid[r][c];
+
             if (val === 0) {
                 cell.className = 'card-cell empty';
             } else {
                 cell.className = 'card-cell';
                 cell.innerText = val;
+
                 cell.onclick = () => {
-                    if (!drawnNumbers.includes(val)) {
-                        alert(`Il numero ${val} non \u00E8 ancora uscito!`);
+                    // Se il numero è già segnato, non si può più rimuovere
+                    if (markedSet.has(val)) {
                         return;
                     }
-                    cell.classList.toggle('marked');
-                    if (cell.classList.contains('marked')) markedSet.add(val);
-                    else markedSet.delete(val);
+
+                    // Impedisce di segnare numeri non ancora estratti
+                    if (!drawnNumbers.includes(val)) {
+                        showErrorMessage(`Il numero ${val} non \u00E8 ancora uscito!`);
+                        return;
+                    }
+
+                    cell.classList.add('marked');
+                    markedSet.add(val);
                     evaluateMyCardsForClaim();
                 };
             }
+
             cardGrid.appendChild(cell);
         }
     }
 
     wrapper.appendChild(cardGrid);
     container.appendChild(wrapper);
-    return { id: cardNumber, rows: grid, marked: markedSet };
+
+    return {
+        id: cardNumber,
+        rows: grid,
+        marked: markedSet
+    };
 }
+
 
 function evaluateMyCardsForClaim() {
     const claimBar = document.getElementById('player-claim-bar');

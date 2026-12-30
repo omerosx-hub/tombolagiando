@@ -108,3 +108,5 @@ input[type="text"], input[type="number"], .select-box { width: 100%; padding: 12
     .card-cell.marked { box-shadow: inset 0 0 0 2px #f1c40f; }
     .action-buttons { width: 100%; }
 }
+.error-toast { background: #c0392b; color: white; padding: 10px 14px; border-radius: 8px; font-weight: bold; font-size: 15px; margin-bottom: 12px; box-shadow: 0 3px 8px rgba(192, 57, 43, 0.35); animation: shake 0.3s; }
+@keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }

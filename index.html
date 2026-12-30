@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Tombola Online Sincronizzata</title>
-    <link rel="stylesheet" href="style.css?v=8">
+    <link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 		<h1 class="app-title" style="display:flex; align-items:center; justify-content:center; gap:12px;">
@@ -149,6 +149,7 @@
             </div>
 
             <div id="number-alert" class="alert-box">In attesa del primo numero...</div>
+			<div id="error-toast" class="error-toast hidden"></div>
 
             <div id="player-claim-bar" class="claim-bar hidden">
                 <button id="player-claim-btn" onclick="claimPrize()" class="btn claim-btn">Dichiara Vincita!</button>
@@ -161,6 +162,6 @@
 
     </div>
 
-    <script type="module" src="app.js?v=8"></script>
+    <script type="module" src="app.js?v=9"></script>
 </body>
 </html>
