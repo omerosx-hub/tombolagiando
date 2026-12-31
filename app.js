@@ -25,6 +25,9 @@ let roomState = {};
 let pendingClaim = null;
 let allRoomsCache = {};
 let myClaimedPrizes = new Set();
+let myPlayerKey = null;
+let myPurchasedCardsCount = 0;
+
 
 const PRIZE_LEVELS = [
     { key: 'ambo', label: 'AMBO', count: 2, pct: 0.05 },
@@ -359,6 +362,10 @@ window.startHost = async function() {
 
     onValue(ref(db, 'rooms/' + roomCode), (snapshot) => {
         const data = snapshot.val() || {};
+        if (data.hostActive === false && drawn.length === 0) {
+            location.reload();
+            return;
+        }
         updateGlobalUI(data);
         document.getElementById('host-last-num').innerText = data.last || '-';
         updateBoardUI();
@@ -550,7 +557,10 @@ window.startPlayer = async function() {
 
     isHostUser = false;
     const playerRef = push(ref(db, 'rooms/' + roomCode + '/players'));
+    myPlayerKey = playerRef.key;
+    myPurchasedCardsCount = count;
     set(playerRef, { name: operatorName, cards: count });
+
 
     runTransaction(ref(db, 'rooms/' + roomCode + '/totalCards'), (current) => {
         return (current || 0) + count;
@@ -572,9 +582,15 @@ window.startPlayer = async function() {
         const drawn = data.drawn || [];
         const lastNum = data.last || '-';
         const changeBtn = document.getElementById('change-cards-btn');
+        const leaveBtn = document.getElementById('leave-game-btn');
 
-        if (drawn.length > 0 || lastNum !== '-') changeBtn.classList.add('hidden');
-        else changeBtn.classList.remove('hidden');
+        if (drawn.length > 0 || lastNum !== '-') {
+            changeBtn.classList.add('hidden');
+            if (leaveBtn) leaveBtn.classList.add('hidden');
+        } else {
+            changeBtn.classList.remove('hidden');
+            if (leaveBtn) leaveBtn.classList.remove('hidden');
+        }
 
         document.getElementById('player-last-num').innerText = lastNum;
         
@@ -584,7 +600,28 @@ window.startPlayer = async function() {
             previousLast = lastNum;
         }
     });
+
 };
+
+window.leaveGame = async function() {
+    if (drawnNumbers.length > 0) {
+        return showErrorMessage("La partita \u00E8 gi\u00E0 iniziata, non puoi pi\u00F9 uscire!");
+    }
+
+    if (myPlayerKey && roomCode) {
+        // Rimuove il giocatore dall'elenco quote del Tabellone
+        await set(ref(db, `rooms/${roomCode}/players/${myPlayerKey}`), null);
+
+        // Scala le sue cartelle dal totale per ricalcolare il montepremi
+        await runTransaction(ref(db, `rooms/${roomCode}/totalCards`), (current) => {
+            const updated = (current || 0) - myPurchasedCardsCount;
+            return updated < 6 ? 6 : updated;
+        });
+    }
+
+    location.reload();
+};
+
 
 function checkNumberInCards(num) {
     const alertBox = document.getElementById('number-alert');
