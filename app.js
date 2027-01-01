@@ -459,11 +459,13 @@ window.resetGame = function() {
     }
 };
 
+// Ignora le caselle grigie (0) e controlla se ci sono 'targetCount' numeri consecutivi tra i 5 della riga
 function hasConsecutiveRowMatch(rowArray, isValidFn, targetCount) {
+    const onlyNumbers = rowArray.filter(val => val !== 0);
     let consecutive = 0;
-    for (let i = 0; i < rowArray.length; i++) {
-        const val = rowArray[i];
-        if (val !== 0 && isValidFn(val)) {
+
+    for (let i = 0; i < onlyNumbers.length; i++) {
+        if (isValidFn(onlyNumbers[i])) {
             consecutive++;
             if (consecutive >= targetCount) return true;
         } else {
@@ -472,6 +474,7 @@ function hasConsecutiveRowMatch(rowArray, isValidFn, targetCount) {
     }
     return false;
 }
+
 
 function evaluateHostBoardForClaim() {
     const claimBar = document.getElementById('host-claim-bar');
@@ -794,7 +797,17 @@ function evaluateMyCardsForClaim() {
                     foundMatch = { prize, cardId: card.id };
                     break;
                 }
+            } else if (prize.key === 'cinquina') {
+                // La cinquina vale appena tutti e 5 i numeri della riga sono segnati
+                for (const row of card.rows) {
+                    const rowNums = row.filter(n => n !== 0);
+                    if (rowNums.every(n => card.marked.has(n) && drawnNumbers.includes(n))) {
+                        foundMatch = { prize, cardId: card.id };
+                        break;
+                    }
+                }
             } else {
+                // Ambo, Terno e Quaterna devono essere attaccati (senza caselle vuote o numeri mancanti in mezzo)
                 for (const row of card.rows) {
                     const isValid = (n) => card.marked.has(n) && drawnNumbers.includes(n);
                     if (hasConsecutiveRowMatch(row, isValid, prize.count)) {
@@ -806,16 +819,6 @@ function evaluateMyCardsForClaim() {
             if (foundMatch) break;
         }
         if (foundMatch) break;
-    }
-
-    if (foundMatch) {
-        const cardLabel = `Cartella ${foundMatch.cardId}`;
-        pendingClaim = { prize: foundMatch.prize, cardLabel };
-        claimBtn.innerText = `Dichiara ${foundMatch.prize.label} (${cardLabel})!`;
-        claimBar.classList.remove('hidden');
-    } else {
-        pendingClaim = null;
-        claimBar.classList.add('hidden');
     }
 }
 
