@@ -538,6 +538,7 @@ function hasConsecutiveRowMatch(rowArray, isValidFn, targetCount) {
     return false;
 }
 
+
 function evaluateMyCardsForClaim() {
     const claimBar = document.getElementById('player-claim-bar');
     const claimBtn = document.getElementById('player-claim-btn');
