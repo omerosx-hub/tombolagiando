@@ -483,44 +483,50 @@ function evaluateHostBoardForClaim() {
 
     const claimed = roomState.claimed || {};
     const currentTurn = drawnNumbers.length;
-    const nextPrize = PRIZE_LEVELS.find(p => 
-        !claimed[p.key] || (claimed[p.key].turn === currentTurn && !myClaimedPrizes.has(p.key))
+
+    // Trova TUTTI i premi ancora aperti o vinti in questo stesso turno che il banco non ha ancora dichiarato
+    const availablePrizes = PRIZE_LEVELS.filter(p => 
+        (!claimed[p.key] || claimed[p.key].turn === currentTurn) && !myClaimedPrizes.has(p.key)
     );
 
-    if (!nextPrize) {
+    if (availablePrizes.length === 0) {
         claimBar.classList.add('hidden');
         pendingClaim = null;
         return;
     }
 
-    let validCardFound = null;
-    for (const card of myCards) {
-        if (nextPrize.key === 'tombola') {
-            if (card.rows.flat().every(n => drawnNumbers.includes(n))) {
-                validCardFound = card.id;
-                break;
-            }
-        } else {
-            for (const row of card.rows) {
-                if (hasConsecutiveRowMatch(row, (n) => drawnNumbers.includes(n), nextPrize.count)) {
-                    validCardFound = card.id;
+    let foundMatch = null;
+    for (const prize of availablePrizes) {
+        for (const card of myCards) {
+            if (prize.key === 'tombola') {
+                if (card.rows.flat().every(n => drawnNumbers.includes(n))) {
+                    foundMatch = { prize, cardId: card.id };
                     break;
                 }
+            } else {
+                for (const row of card.rows) {
+                    if (hasConsecutiveRowMatch(row, (n) => drawnNumbers.includes(n), prize.count)) {
+                        foundMatch = { prize, cardId: card.id };
+                        break;
+                    }
+                }
             }
+            if (foundMatch) break;
         }
-        if (validCardFound) break;
+        if (foundMatch) break;
     }
 
-    if (validCardFound) {
-        const cardLabel = `Tabellone (Cartella Banco ${validCardFound})`;
-        pendingClaim = { prize: nextPrize, cardLabel };
-        claimBtn.innerText = `Dichiara ${nextPrize.label} (${cardLabel})!`;
+    if (foundMatch) {
+        const cardLabel = `Tabellone (Cartella Banco ${foundMatch.cardId})`;
+        pendingClaim = { prize: foundMatch.prize, cardLabel };
+        claimBtn.innerText = `Dichiara ${foundMatch.prize.label} (${cardLabel})!`;
         claimBar.classList.remove('hidden');
     } else {
         pendingClaim = null;
         claimBar.classList.add('hidden');
     }
 }
+
 window.toggleHintsVisibility = function() {
     const hintsToggle = document.getElementById('player-hints-enabled');
     const alertBox = document.getElementById('number-alert');
@@ -767,41 +773,45 @@ function evaluateMyCardsForClaim() {
 
     const claimed = roomState.claimed || {};
     const currentTurn = drawnNumbers.length;
-    const nextPrize = PRIZE_LEVELS.find(p => 
-        !claimed[p.key] || (claimed[p.key].turn === currentTurn && !myClaimedPrizes.has(p.key))
+
+    // Trova TUTTI i premi ancora aperti o vinti in questo stesso turno che il giocatore non ha ancora dichiarato
+    const availablePrizes = PRIZE_LEVELS.filter(p => 
+        (!claimed[p.key] || claimed[p.key].turn === currentTurn) && !myClaimedPrizes.has(p.key)
     );
 
-
-    if (!nextPrize) {
+    if (availablePrizes.length === 0) {
         claimBar.classList.add('hidden');
         pendingClaim = null;
         return;
     }
 
-    let validCardFound = null;
-    for (const card of myCards) {
-        if (nextPrize.key === 'tombola') {
-            const all15 = card.rows.flat().filter(n => n !== 0);
-            if (all15.every(n => card.marked.has(n) && drawnNumbers.includes(n))) {
-                validCardFound = card.id;
-                break;
-            }
-        } else {
-            for (const row of card.rows) {
-                const isValid = (n) => card.marked.has(n) && drawnNumbers.includes(n);
-                if (hasConsecutiveRowMatch(row, isValid, nextPrize.count)) {
-                    validCardFound = card.id;
+    let foundMatch = null;
+    for (const prize of availablePrizes) {
+        for (const card of myCards) {
+            if (prize.key === 'tombola') {
+                const all15 = card.rows.flat().filter(n => n !== 0);
+                if (all15.every(n => card.marked.has(n) && drawnNumbers.includes(n))) {
+                    foundMatch = { prize, cardId: card.id };
                     break;
                 }
+            } else {
+                for (const row of card.rows) {
+                    const isValid = (n) => card.marked.has(n) && drawnNumbers.includes(n);
+                    if (hasConsecutiveRowMatch(row, isValid, prize.count)) {
+                        foundMatch = { prize, cardId: card.id };
+                        break;
+                    }
+                }
             }
+            if (foundMatch) break;
         }
-        if (validCardFound) break;
+        if (foundMatch) break;
     }
 
-    if (validCardFound) {
-        const cardLabel = `Cartella ${validCardFound}`;
-        pendingClaim = { prize: nextPrize, cardLabel };
-        claimBtn.innerText = `Dichiara ${nextPrize.label} (${cardLabel})!`;
+    if (foundMatch) {
+        const cardLabel = `Cartella ${foundMatch.cardId}`;
+        pendingClaim = { prize: foundMatch.prize, cardLabel };
+        claimBtn.innerText = `Dichiara ${foundMatch.prize.label} (${cardLabel})!`;
         claimBar.classList.remove('hidden');
     } else {
         pendingClaim = null;
@@ -813,7 +823,8 @@ window.claimPrize = function() {
     if (!pendingClaim) return;
 
     const { prize, cardLabel } = pendingClaim;
-	myClaimedPrizes.add(prize.key);
+    myClaimedPrizes.add(prize.key);
+
     const price = parseFloat(roomState.cardPrice) || 0;
     const totalCards = parseInt(roomState.totalCards) || 0;
     const amountStr = formatEuro(price * totalCards * prize.pct);
@@ -843,4 +854,5 @@ window.claimPrize = function() {
     if (isHostUser) evaluateHostBoardForClaim();
     else evaluateMyCardsForClaim();
 };
+
 
