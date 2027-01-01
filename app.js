@@ -778,61 +778,6 @@ function createSingleCard(container, cardNumber) {
 }
 
 
-function evaluateMyCardsForClaim() {
-    const claimBar = document.getElementById('player-claim-bar');
-    if (!claimBar || !claimBtn || drawnNumbers.length === 0 || roomState.gameOver === true) {
-        if (claimBar) claimBar.classList.add('hidden');
-        return;
-    }
-
-    const claimed = roomState.claimed || {};
-    const currentTurn = drawnNumbers.length;
-
-    // Trova TUTTI i premi ancora aperti o vinti in questo stesso turno che il giocatore non ha ancora dichiarato
-    const availablePrizes = PRIZE_LEVELS.filter(p => 
-        (!claimed[p.key] || claimed[p.key].turn === currentTurn) && !myClaimedPrizes.has(p.key)
-    );
-
-    if (availablePrizes.length === 0) {
-        claimBar.classList.add('hidden');
-        pendingClaim = null;
-        return;
-    }
-
-    let foundMatch = null;
-    for (const prize of availablePrizes) {
-        for (const card of myCards) {
-            if (prize.key === 'tombola') {
-                const all15 = card.rows.flat().filter(n => n !== 0);
-                if (all15.every(n => card.marked.has(n) && drawnNumbers.includes(n))) {
-                    foundMatch = { prize, cardId: card.id };
-                    break;
-                }
-            } else if (prize.key === 'cinquina') {
-                // La cinquina vale appena tutti e 5 i numeri della riga sono segnati
-                for (const row of card.rows) {
-                    const rowNums = row.filter(n => n !== 0);
-                    if (rowNums.every(n => card.marked.has(n) && drawnNumbers.includes(n))) {
-                        foundMatch = { prize, cardId: card.id };
-                        break;
-                    }
-                }
-            } else {
-                // Ambo, Terno e Quaterna devono essere attaccati (senza caselle vuote o numeri mancanti in mezzo)
-                for (const row of card.rows) {
-                    const isValid = (n) => card.marked.has(n) && drawnNumbers.includes(n);
-                    if (hasConsecutiveRowMatch(row, isValid, prize.count)) {
-                        foundMatch = { prize, cardId: card.id };
-                        break;
-                    }
-                }
-            }
-            if (foundMatch) break;
-        }
-        if (foundMatch) break;
-    }
-}
-
 window.claimPrize = function() {
     if (!pendingClaim) return;
 
