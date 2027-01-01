@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Tombola Online Sincronizzata</title>
-    <link rel="stylesheet" href="style.css?v=18">
+    <link rel="stylesheet" href="style.css?v=23">
 </head>
 <body>
 		<h1 class="app-title" style="display:flex; align-items:center; justify-content:center; gap:12px;">
@@ -31,14 +31,16 @@
                 </select>
 
                 <label class="input-label">Quante cartelle vuoi comprare?</label>
-                <select id="card-count" class="select-box">
-                    <option value="1">1 Cartella</option>
-                    <option value="2" selected>2 Cartelle</option>
-                    <option value="3">3 Cartelle</option>
-                    <option value="4">4 Cartelle</option>
-                    <option value="5">5 Cartelle</option>
-                    <option value="6">6 Cartelle</option>
-                </select>
+				<select id="card-count" class="select-box">
+					<option value="1">1 Cartella</option>
+					<option value="2" selected>2 Cartelle</option>
+					<option value="3">3 Cartelle</option>
+					<option value="4">4 Cartelle</option>
+					<option value="5">5 Cartelle</option>
+					<option value="6_random">6 Cartelle (Casuali)</option>
+					<option value="6_full90">6 Cartelle (Tutti i 90 numeri)</option>
+				</select>
+
                 <button id="player-btn" onclick="startPlayer()" class="btn secondary">Sono un Giocatore (Entra)</button>
                 <div id="game-started-msg" class="warning-text hidden">Partita gi&agrave; iniziata! Attendi la prossima.</div>
             </div>
@@ -165,6 +167,6 @@
 
     </div>
 
-    <script type="module" src="app.js?v=18"></script>
+    <script type="module" src="app.js?v=23"></script>
 </body>
 </html>

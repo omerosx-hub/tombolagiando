@@ -621,7 +621,8 @@ window.toggleHintsVisibility = function() {
 window.startPlayer = async function() {
     operatorName = nameInput.value.trim();
     roomCode = roomsSelect.value;
-    const count = parseInt(document.getElementById('card-count').value) || 1;
+    const rawSelection = document.getElementById('card-count').value;
+    const count = rawSelection.startsWith('6') ? 6 : (parseInt(rawSelection) || 1);
 
     if (!operatorName) return showErrorMessage("Inserisci il tuo nome prima di iniziare!", true);
     if (!roomCode) return showErrorMessage("Seleziona una stanza attiva dall'elenco!", true);
@@ -754,13 +755,21 @@ function checkNumberInCards(num) {
 }
 
 window.generateAllCards = function() {
-    const count = parseInt(document.getElementById('card-count').value) || 1;
+    const rawSelection = document.getElementById('card-count').value;
     const container = document.getElementById('player-cards-container');
     container.innerHTML = '';
     myCards = [];
 
-    for (let i = 0; i < count; i++) {
-        myCards.push(createSingleCard(container, i + 1));
+    if (rawSelection === '6_full90') {
+        const sixGrids = generateFull90Series();
+        sixGrids.forEach((grid, idx) => {
+            myCards.push(renderCardGridUI(container, idx + 1, grid));
+        });
+    } else {
+        const count = rawSelection === '6_random' ? 6 : (parseInt(rawSelection) || 1);
+        for (let i = 0; i < count; i++) {
+            myCards.push(createSingleCard(container, i + 1));
+        }
     }
 
     const alertBox = document.getElementById('number-alert');
@@ -769,6 +778,106 @@ window.generateAllCards = function() {
     window.toggleHintsVisibility();
     evaluateMyCardsForClaim();
 };
+
+// Genera 6 cartelle valide che contengono esattamente tutti i 90 numeri (1-90) senza ripetizioni
+function generateFull90Series() {
+    while (true) {
+        // Suddivide i 90 numeri nelle 9 decine (colonne 0..8) e li mescola
+        let colsPool = [];
+        for (let c = 0; c < 9; c++) {
+            let min = c === 0 ? 1 : c * 10;
+            let max = c === 8 ? 90 : c * 10 + 9;
+            let arr = [];
+            for (let n = min; n <= max; n++) arr.push(n);
+            colsPool.push(arr.sort(() => 0.5 - Math.random()));
+        }
+
+        // 18 righe totali (6 cartelle x 3 righe), ciascuna deve avere 5 numeri
+        let rows = Array.from({ length: 18 }, () => Array(9).fill(0));
+        let rowCounts = Array(18).fill(0);
+        let success = true;
+
+        // Assegna prima le colonne più lunghe (colonna 8 ha 11 numeri, colonna 0 ne ha 9)
+        const colOrder = new Array(8, 1, 2, 3, 4, 5, 6, 7, 0);
+        for (let c of colOrder) {
+            let nums = colsPool[c];
+            let candidateRows = [];
+            for (let r = 0; r < 18; r++) {
+                if (rowCounts[r] < 5) candidateRows.push(r);
+            }
+            if (candidateRows.length < nums.length) {
+                success = false;
+                break;
+            }
+            // Dà priorità alle righe con meno numeri per bilanciare
+            candidateRows.sort((a, b) => (rowCounts[a] - rowCounts[b]) || (0.5 - Math.random()));
+            for (let i = 0; i < nums.length; i++) {
+                let r = candidateRows[i];
+                rows[r][c] = nums[i];
+                rowCounts[r]++;
+            }
+        }
+
+        if (!success) continue;
+
+        // Impacchetta in 6 cartelle da 3 righe e ordina verticalmente ogni colonna
+        let cards = [];
+        for (let k = 0; k < 6; k++) {
+            let grid = [rows[k * 3], rows[k * 3 + 1], rows[k * 3 + 2]];
+            for (let c = 0; c < 9; c++) {
+                let colNums = [grid[0][c], grid[1][c], grid[2][c]].filter(n => n !== 0).sort((a, b) => a - b);
+                let idx = 0;
+                for (let r = 0; r < 3; r++) {
+                    if (grid[r][c] !== 0) grid[r][c] = colNums[idx++];
+                }
+            }
+            cards.push(grid);
+        }
+        return cards;
+    }
+}
+
+function renderCardGridUI(container, cardNumber, grid) {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'single-card-wrapper';
+    const title = document.createElement('div');
+    title.className = 'card-title';
+    title.innerText = `Cartella ${cardNumber}`;
+    wrapper.appendChild(title);
+
+    const cardGrid = document.createElement('div');
+    cardGrid.className = 'tombola-card';
+    const markedSet = new Set();
+
+    for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 9; c++) {
+            const cell = document.createElement('div');
+            const val = grid[r][c];
+            if (val === 0) {
+                cell.className = 'card-cell empty';
+            } else {
+                cell.className = 'card-cell';
+                cell.innerText = val;
+                cell.onclick = () => {
+                    if (markedSet.has(val)) return;
+                    if (!drawnNumbers.includes(val)) {
+                        showErrorMessage(`Il numero ${val} non \u00E8 ancora uscito!`);
+                        return;
+                    }
+                    cell.classList.add('marked');
+                    markedSet.add(val);
+                    evaluateMyCardsForClaim();
+                };
+            }
+            cardGrid.appendChild(cell);
+        }
+    }
+
+    wrapper.appendChild(cardGrid);
+    container.appendChild(wrapper);
+    return { id: cardNumber, rows: grid, marked: markedSet };
+}
+
 
 let toastTimer = null;
 function showErrorMessage(msg, isSetup = false) {
