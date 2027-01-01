@@ -475,10 +475,9 @@ function hasConsecutiveRowMatch(rowArray, isValidFn, targetCount) {
     return false;
 }
 
-
-function evaluateHostBoardForClaim() {
-    const claimBar = document.getElementById('host-claim-bar');
-    const claimBtn = document.getElementById('host-claim-btn');
+function evaluateMyCardsForClaim() {
+    const claimBar = document.getElementById('player-claim-bar');
+    const claimBtn = document.getElementById('player-claim-btn');
     if (!claimBar || !claimBtn || drawnNumbers.length === 0 || roomState.gameOver === true) {
         if (claimBar) claimBar.classList.add('hidden');
         return;
@@ -487,9 +486,19 @@ function evaluateHostBoardForClaim() {
     const claimed = roomState.claimed || {};
     const currentTurn = drawnNumbers.length;
 
-    // Trova TUTTI i premi ancora aperti o vinti in questo stesso turno che il banco non ha ancora dichiarato
-    const availablePrizes = PRIZE_LEVELS.filter(p => 
-        (!claimed[p.key] || claimed[p.key].turn === currentTurn) && !myClaimedPrizes.has(p.key)
+    // Se un premio superiore (es. Terno) è già stato dichiarato nei turni precedenti,
+    // i premi inferiori (es. Ambo) non sono più dichiarabili
+    let highestClaimedPastIndex = -1;
+    PRIZE_LEVELS.forEach((p, idx) => {
+        if (claimed[p.key] && claimed[p.key].turn < currentTurn) {
+            highestClaimedPastIndex = idx;
+        }
+    });
+
+    const availablePrizes = PRIZE_LEVELS.filter((p, idx) => 
+        idx > highestClaimedPastIndex &&
+        (!claimed[p.key] || claimed[p.key].turn === currentTurn) &&
+        !myClaimedPrizes.has(p.key)
     );
 
     if (availablePrizes.length === 0) {
@@ -502,13 +511,15 @@ function evaluateHostBoardForClaim() {
     for (const prize of availablePrizes) {
         for (const card of myCards) {
             if (prize.key === 'tombola') {
-                if (card.rows.flat().every(n => drawnNumbers.includes(n))) {
+                const all15 = card.rows.flat().filter(n => n !== 0);
+                if (all15.every(n => card.marked.has(n) && drawnNumbers.includes(n))) {
                     foundMatch = { prize, cardId: card.id };
                     break;
                 }
             } else {
                 for (const row of card.rows) {
-                    if (hasConsecutiveRowMatch(row, (n) => drawnNumbers.includes(n), prize.count)) {
+                    const isValid = (n) => card.marked.has(n) && drawnNumbers.includes(n);
+                    if (hasConsecutiveRowMatch(row, isValid, prize.count)) {
                         foundMatch = { prize, cardId: card.id };
                         break;
                     }
@@ -520,7 +531,7 @@ function evaluateHostBoardForClaim() {
     }
 
     if (foundMatch) {
-        const cardLabel = `Tabellone (Cartella Banco ${foundMatch.cardId})`;
+        const cardLabel = `Cartella ${foundMatch.cardId}`;
         pendingClaim = { prize: foundMatch.prize, cardLabel };
         claimBtn.innerText = `Dichiara ${foundMatch.prize.label} (${cardLabel})!`;
         claimBar.classList.remove('hidden');
@@ -529,6 +540,7 @@ function evaluateHostBoardForClaim() {
         claimBar.classList.add('hidden');
     }
 }
+
 
 window.toggleHintsVisibility = function() {
     const hintsToggle = document.getElementById('player-hints-enabled');
