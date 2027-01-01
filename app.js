@@ -459,6 +459,69 @@ window.resetGame = function() {
     }
 };
 
+function evaluateHostBoardForClaim() {
+    const claimBar = document.getElementById('host-claim-bar');
+    const claimBtn = document.getElementById('host-claim-btn');
+    if (!claimBar || !claimBtn || drawnNumbers.length === 0 || roomState.gameOver === true) {
+        if (claimBar) claimBar.classList.add('hidden');
+        return;
+    }
+
+    const claimed = roomState.claimed || {};
+    const currentTurn = drawnNumbers.length;
+
+    let highestClaimedPastIndex = -1;
+    PRIZE_LEVELS.forEach((p, idx) => {
+        if (claimed[p.key] && claimed[p.key].turn < currentTurn) {
+            highestClaimedPastIndex = idx;
+        }
+    });
+
+    const availablePrizes = PRIZE_LEVELS.filter((p, idx) => 
+        idx > highestClaimedPastIndex &&
+        (!claimed[p.key] || claimed[p.key].turn === currentTurn) &&
+        !myClaimedPrizes.has(p.key)
+    );
+
+    if (availablePrizes.length === 0) {
+        claimBar.classList.add('hidden');
+        pendingClaim = null;
+        return;
+    }
+
+    let foundMatch = null;
+    for (const prize of availablePrizes) {
+        for (const card of myCards) {
+            if (prize.key === 'tombola') {
+                if (card.rows.flat().every(n => drawnNumbers.includes(n))) {
+                    foundMatch = { prize, cardId: card.id };
+                    break;
+                }
+            } else {
+                for (const row of card.rows) {
+                    if (hasConsecutiveRowMatch(row, (n) => drawnNumbers.includes(n), prize.count)) {
+                        foundMatch = { prize, cardId: card.id };
+                        break;
+                    }
+                }
+            }
+            if (foundMatch) break;
+        }
+        if (foundMatch) break;
+    }
+
+    if (foundMatch) {
+        const cardLabel = `Tabellone (Cartella Banco ${foundMatch.cardId})`;
+        pendingClaim = { prize: foundMatch.prize, cardLabel };
+        claimBtn.innerText = `Dichiara ${foundMatch.prize.label} (${cardLabel})!`;
+        claimBar.classList.remove('hidden');
+    } else {
+        pendingClaim = null;
+        claimBar.classList.add('hidden');
+    }
+}
+
+
 // Ignora le caselle grigie (0) e controlla se ci sono 'targetCount' numeri consecutivi tra i 5 della riga
 function hasConsecutiveRowMatch(rowArray, isValidFn, targetCount) {
     const onlyNumbers = rowArray.filter(val => val !== 0);
