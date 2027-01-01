@@ -442,22 +442,26 @@ window.drawNumber = function() {
 
 window.resetGame = function() {
     if (confirm("Vuoi davvero azzerare il tabellone e iniziare una nuova partita?")) {
-        const price = parseFloat(document.getElementById('card-price').value) || 1.00;
         myClaimedPrizes.clear();
+        const price = parseFloat(document.getElementById('card-price').value) || 1.00;
+        const currentResetCount = (roomState.resetCount || 0) + 1;
+
         set(ref(db, 'rooms/' + roomCode), {
             hostActive: true,
             hostName: operatorName,
             cardPrice: price,
-            totalCards: 6,
-            players: {},
+            totalCards: roomState.totalCards || 6,
+            players: roomState.players || {},
             drawn: [],
             last: '-',
             claimed: {},
             events: {},
-            gameOver: false
+            gameOver: false,
+            resetCount: currentResetCount
         });
     }
 };
+
 
 function evaluateHostBoardForClaim() {
     const claimBar = document.getElementById('host-claim-bar');
@@ -623,7 +627,6 @@ window.startPlayer = async function() {
     if (!operatorName) return showErrorMessage("Inserisci il tuo nome prima di iniziare!", true);
     if (!roomCode) return showErrorMessage("Seleziona una stanza attiva dall'elenco!", true);
 
-
     unlockSpeech();
 
     const snap = await get(ref(db, 'rooms/' + roomCode));
@@ -636,16 +639,14 @@ window.startPlayer = async function() {
         });
     }
     if (takenNames.includes(operatorName.toLowerCase())) {
-       return showErrorMessage("Questo nome \u00E8 gi\u00E0 presente nella stanza! Scegli un nome diverso.", true);
+        return showErrorMessage("Questo nome \u00E8 gi\u00E0 presente nella stanza! Scegli un nome diverso.", true);
     }
-
 
     isHostUser = false;
     const playerRef = push(ref(db, 'rooms/' + roomCode + '/players'));
     myPlayerKey = playerRef.key;
     myPurchasedCardsCount = count;
     set(playerRef, { name: operatorName, cards: count });
-
 
     runTransaction(ref(db, 'rooms/' + roomCode + '/totalCards'), (current) => {
         return (current || 0) + count;
@@ -660,8 +661,30 @@ window.startPlayer = async function() {
     window.toggleHintsVisibility();
 
     let previousLast = null;
+    let lastResetCount = null;
+
     onValue(ref(db, 'rooms/' + roomCode), (snapshot) => {
         const data = snapshot.val() || {};
+
+        // Se il Tabellone chiude la stanza, riporta il giocatore alla schermata iniziale
+        if (data.hostActive === false) {
+            location.reload();
+            return;
+        }
+
+        // Se il Tabellone ha premuto "Nuova Partita", azzera le cartelle e i premi del giocatore
+        if (lastResetCount !== null && data.resetCount && data.resetCount !== lastResetCount) {
+            myClaimedPrizes.clear();
+            previousLast = null;
+            window.generateAllCards();
+            const alertBox = document.getElementById('number-alert');
+            if (alertBox) {
+                alertBox.className = 'alert-box';
+                alertBox.innerText = "Nuova partita iniziata dal Tabellone! Cartelle azzerate.";
+            }
+        }
+        lastResetCount = data.resetCount || 0;
+
         updateGlobalUI(data);
 
         const drawn = data.drawn || [];
@@ -685,8 +708,8 @@ window.startPlayer = async function() {
             previousLast = lastNum;
         }
     });
-
 };
+
 
 window.leaveGame = async function() {
     if (drawnNumbers.length > 0) {
