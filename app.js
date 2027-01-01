@@ -780,7 +780,6 @@ function createSingleCard(container, cardNumber) {
 
 function evaluateMyCardsForClaim() {
     const claimBar = document.getElementById('player-claim-bar');
-    const claimBtn = document.getElementById('player-claim-btn');
     if (!claimBar || !claimBtn || drawnNumbers.length === 0 || roomState.gameOver === true) {
         if (claimBar) claimBar.classList.add('hidden');
         return;
