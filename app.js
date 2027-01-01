@@ -444,7 +444,6 @@ window.resetGame = function() {
     if (confirm("Vuoi davvero azzerare il tabellone e iniziare una nuova partita?")) {
         myClaimedPrizes.clear();
         const price = parseFloat(document.getElementById('card-price').value) || 1.00;
-        const currentResetCount = (roomState.resetCount || 0) + 1;
 
         set(ref(db, 'rooms/' + roomCode), {
             hostActive: true,
@@ -456,11 +455,11 @@ window.resetGame = function() {
             last: '-',
             claimed: {},
             events: {},
-            gameOver: false,
-            resetCount: currentResetCount
+            gameOver: false
         });
     }
 };
+
 
 
 function evaluateHostBoardForClaim() {
@@ -661,7 +660,7 @@ window.startPlayer = async function() {
     window.toggleHintsVisibility();
 
     let previousLast = null;
-    let lastResetCount = null;
+    let hadDrawnNumbers = false;
 
     onValue(ref(db, 'rooms/' + roomCode), (snapshot) => {
         const data = snapshot.val() || {};
@@ -672,8 +671,14 @@ window.startPlayer = async function() {
             return;
         }
 
-        // Se il Tabellone ha premuto "Nuova Partita", azzera le cartelle e i premi del giocatore
-        if (lastResetCount !== null && data.resetCount && data.resetCount !== lastResetCount) {
+        const drawn = data.drawn || [];
+        const lastNum = data.last || '-';
+
+        // Appena il Tabellone azzera i numeri per una Nuova Partita, pulisce subito le cartelle del giocatore
+        if (drawn.length > 0) {
+            hadDrawnNumbers = true;
+        } else if (hadDrawnNumbers && drawn.length === 0 && lastNum === '-') {
+            hadDrawnNumbers = false;
             myClaimedPrizes.clear();
             previousLast = null;
             window.generateAllCards();
@@ -683,12 +688,9 @@ window.startPlayer = async function() {
                 alertBox.innerText = "Nuova partita iniziata dal Tabellone! Cartelle azzerate.";
             }
         }
-        lastResetCount = data.resetCount || 0;
 
         updateGlobalUI(data);
 
-        const drawn = data.drawn || [];
-        const lastNum = data.last || '-';
         const changeBtn = document.getElementById('change-cards-btn');
         const leaveBtn = document.getElementById('leave-game-btn');
 
@@ -709,6 +711,7 @@ window.startPlayer = async function() {
         }
     });
 };
+
 
 
 window.leaveGame = async function() {
