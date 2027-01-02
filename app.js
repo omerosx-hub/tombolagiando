@@ -200,7 +200,7 @@ function calculatePrizesMap(totalPot, cardPrice) {
 }
 
 function getActiveTotalCards(data) {
-    let active = 6; // Le 6 cartelle del Tabellone sono sempre attive
+    let active = (data && data.hostCards !== undefined) ? (parseInt(data.hostCards) || 0) : 6;
     if (data && data.players) {
         Object.values(data.players).forEach(p => {
             if (p.online !== false) {
@@ -210,6 +210,7 @@ function getActiveTotalCards(data) {
     }
     return active;
 }
+
 
 
 
@@ -344,11 +345,15 @@ function updateDebtsTable(data, price) {
     const tbody = document.getElementById('debts-list');
     if (!tbody) return;
 
+    const hostCards = (data && data.hostCards !== undefined) ? (parseInt(data.hostCards) || 0) : 6;
+
     let rowsHtml = `<tr>
         <td><strong>${data.hostName || operatorName}</strong> (Banco)</td>
-        <td>6</td>
-        <td class="debt-banco">${formatEuro(6 * price)} (Banco)</td>
+        <td>${hostCards}</td>
+        <td class="debt-banco">${formatEuro(hostCards * price)} ${hostCards === 0 ? '(Solo Banco)' : '(Banco)'}</td>
     </tr>`;
+    // ... il resto della funzione rimane identico ...
+
 
     let totalPlayersDebt = 0;
     if (data.players) {
@@ -386,11 +391,12 @@ window.startHost = async function() {
     operatorName = nameInput.value.trim();
     roomCode = roomInput.value.trim().toUpperCase();
     const price = parseFloat(document.getElementById('card-price').value);
+    const hostCardsEl = document.getElementById('host-card-count');
+    const hostCardsCount = hostCardsEl ? (parseInt(hostCardsEl.value) || 0) : 6;
 
     if (!operatorName) return showErrorMessage("Inserisci il tuo nome prima di iniziare!", true);
     if (!roomCode) return showErrorMessage("Inserisci un codice stanza!", true);
     if (isNaN(price) || price <= 0) return showErrorMessage("Inserisci un costo valido per cartella!", true);
-
 
     unlockSpeech();
 
@@ -402,7 +408,7 @@ window.startHost = async function() {
     }
 
     isHostUser = true;
-    myCards = buildHostBoardCards();
+    myCards = buildHostBoardCards().slice(0, hostCardsCount);
 
     const hostRef = ref(db, 'rooms/' + roomCode + '/hostActive');
     set(hostRef, true);
@@ -412,7 +418,8 @@ window.startHost = async function() {
         hostActive: true,
         hostName: operatorName,
         cardPrice: price,
-        totalCards: 6,
+        hostCards: hostCardsCount,
+        totalCards: hostCardsCount,
         players: {},
         drawn: [],
         last: '-',
@@ -440,6 +447,7 @@ window.startHost = async function() {
     });
 };
 
+
 window.releaseHost = function() {
     if (confirm("Vuoi davvero CHIUDERE LA STANZA? Tutti i giocatori verranno scollegati e la partita terminerà.")) {
         update(ref(db, 'rooms/' + roomCode), { hostActive: false });
@@ -451,14 +459,27 @@ function createBoardUI() {
     const board = document.getElementById('board');
     board.innerHTML = '';
     const hostCards = buildHostBoardCards();
+    const activeCount = Array.isArray(myCards) ? myCards.length : 6;
 
-    hostCards.forEach(card => {
+    hostCards.forEach((card, index) => {
+        const isPlayed = index < activeCount;
         const subWrapper = document.createElement('div');
         subWrapper.className = 'board-subcard';
 
+        if (!isPlayed) {
+            subWrapper.style.opacity = '0.45';
+            subWrapper.style.filter = 'grayscale(85%)';
+            subWrapper.style.backgroundColor = '#f1f3f5';
+        }
+
         const title = document.createElement('div');
         title.className = 'board-subcard-title';
-        title.innerText = `Cartella Banco ${card.id}`;
+        title.innerText = isPlayed
+            ? `Cartella Banco ${card.id}`
+            : `Cartella Banco ${card.id} (Non giocata)`;
+        if (!isPlayed) {
+            title.style.color = '#6c757d';
+        }
         subWrapper.appendChild(title);
 
         const subGrid = document.createElement('div');
@@ -478,6 +499,7 @@ function createBoardUI() {
         board.appendChild(subWrapper);
     });
 }
+
 function updateBoardUI() {
     for (let i = 1; i <= 90; i++) {
         const cell = document.getElementById('cell-' + i);
@@ -514,6 +536,9 @@ window.resetGame = function() {
     if (confirm("Vuoi davvero azzerare il tabellone e iniziare una nuova partita?")) {
         myClaimedPrizes.clear();
         const price = parseFloat(document.getElementById('card-price').value) || 1.00;
+        const currentHostCards = roomState.hostCards !== undefined ? (parseInt(roomState.hostCards) || 0) : 6;
+
+        myCards = buildHostBoardCards().slice(0, currentHostCards);
 
         // Mantiene nella nuova partita solo i giocatori attualmente online
         const activePlayers = {};
@@ -529,6 +554,7 @@ window.resetGame = function() {
             hostActive: true,
             hostName: operatorName,
             cardPrice: price,
+            hostCards: currentHostCards,
             totalCards: getActiveTotalCards(roomState),
             players: activePlayers,
             drawn: [],
@@ -543,11 +569,15 @@ window.resetGame = function() {
 
 
 
+
 function evaluateHostBoardForClaim() {
     const claimBar = document.getElementById('host-claim-bar');
     const claimBtn = document.getElementById('host-claim-btn');
-    if (!claimBar || !claimBtn || drawnNumbers.length === 0 || roomState.gameOver === true) {
-        if (claimBar) claimBar.classList.add('hidden');
+    if (!claimBar || !claimBtn || !myCards || myCards.length === 0 || drawnNumbers.length === 0 || roomState.gameOver === true) {
+        if (claimBar) {
+            claimBar.classList.add('hidden');
+            pendingClaim = null;
+        }
         return;
     }
 
@@ -604,6 +634,7 @@ function evaluateHostBoardForClaim() {
         claimBar.classList.add('hidden');
     }
 }
+
 
 
 // Ignora le caselle grigie (0) e controlla se ci sono 'targetCount' numeri consecutivi tra i 5 della riga
@@ -856,13 +887,17 @@ window.leaveGame = async function() {
     if (!confirm("Vuoi davvero uscire dalla stanza e annullare le tue cartelle?")) return;
 
     if (myPlayerKey && roomCode) {
+        const minHostCards = (roomState && roomState.hostCards !== undefined)
+            ? (parseInt(roomState.hostCards) || 0)
+            : 6;
+
         // Rimuove il giocatore dall'elenco quote del Tabellone
         await set(ref(db, `rooms/${roomCode}/players/${myPlayerKey}`), null);
 
         // Scala le sue cartelle dal totale per ricalcolare il montepremi
         await runTransaction(ref(db, `rooms/${roomCode}/totalCards`), (current) => {
             const updated = (current || 0) - myPurchasedCardsCount;
-            return updated < 6 ? 6 : updated;
+            return updated < minHostCards ? minHostCards : updated;
         });
 
         if (operatorName) {
@@ -872,6 +907,7 @@ window.leaveGame = async function() {
 
     location.reload();
 };
+
 
 
 
