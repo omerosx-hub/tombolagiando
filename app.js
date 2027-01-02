@@ -1366,3 +1366,76 @@ function renderMicroBoard() {
     }
     grid.innerHTML = html;
 }
+
+let autoDrawInterval = null;
+let autoDrawRemainingMs = 0;
+let autoDrawDurationMs = 0;
+
+window.toggleAutoDraw = function() {
+    const select = document.getElementById('auto-draw-select');
+    const seconds = select ? (parseInt(select.value) || 0) : 0;
+
+    stopAutoDraw(false);
+
+    if (seconds <= 0 || roomState.gameOver === true) return;
+
+    autoDrawDurationMs = seconds * 1000;
+    autoDrawRemainingMs = autoDrawDurationMs;
+
+    const wrapper = document.getElementById('auto-timer-wrapper');
+    if (wrapper) {
+        wrapper.classList.remove('hidden');
+        wrapper.style.display = 'inline-flex';
+    }
+    updateAutoTimerUI();
+
+    autoDrawInterval = setInterval(() => {
+        if (roomState.gameOver === true || drawnNumbers.length >= 90) {
+            stopAutoDraw(true);
+            return;
+        }
+
+        // Mette in pausa il timer se c'e' un premio pronto da dichiarare sul tabellone
+        if (pendingClaim) return;
+
+        autoDrawRemainingMs -= 100;
+        if (autoDrawRemainingMs <= 0) {
+            const drawBtn = document.getElementById('draw-btn');
+            if (drawBtn && !drawBtn.disabled) {
+                drawBtn.click();
+            }
+            autoDrawRemainingMs = autoDrawDurationMs;
+        }
+        updateAutoTimerUI();
+    }, 100);
+};
+
+function stopAutoDraw(resetDropdown = true) {
+    if (autoDrawInterval) {
+        clearInterval(autoDrawInterval);
+        autoDrawInterval = null;
+    }
+    const wrapper = document.getElementById('auto-timer-wrapper');
+    if (wrapper) {
+        wrapper.classList.add('hidden');
+        wrapper.style.display = 'none';
+    }
+    if (resetDropdown) {
+        const select = document.getElementById('auto-draw-select');
+        if (select) select.value = "0";
+    }
+}
+
+function updateAutoTimerUI() {
+    const circle = document.getElementById('auto-timer-circle');
+    const text = document.getElementById('auto-timer-text');
+    const circumference = 106.81; // 2 * Math.PI * 17
+
+    if (circle && autoDrawDurationMs > 0) {
+        const progress = Math.max(0, autoDrawRemainingMs / autoDrawDurationMs);
+        circle.style.strokeDashoffset = circumference * (1 - progress);
+    }
+    if (text) {
+        text.innerText = Math.ceil(autoDrawRemainingMs / 1000);
+    }
+}
