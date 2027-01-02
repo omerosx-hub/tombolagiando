@@ -89,10 +89,24 @@ function updateSetupValidation() {
     const pRoomData = allRoomsCache[selectedPlayerRoom] || {};
     const gameStarted = (pRoomData.drawn && pRoomData.drawn.length > 0) || pRoomData.gameOver === true;
 
+    const typedName = nameInput.value.trim().toLowerCase();
+
+    // Verifica se il nome digitato appartiene a un giocatore DISCONNESSO nella stanza selezionata
+    const isReconnectingPlayer = Boolean(
+        typedName &&
+        pRoomData.players &&
+        Object.values(pRoomData.players).some(
+            p => p.name && p.name.toLowerCase() === typedName && p.online === false
+        )
+    );
+
     if (!selectedPlayerRoom) {
         playerBtn.disabled = true;
         gameMsg.classList.add('hidden');
-    } else if (gameStarted) {
+    } else if (gameStarted && !isReconnectingPlayer && pRoomData.gameOver !== true) {
+        playerBtn.disabled = true;
+        gameMsg.classList.remove('hidden');
+    } else if (pRoomData.gameOver === true) {
         playerBtn.disabled = true;
         gameMsg.classList.remove('hidden');
     } else {
@@ -113,25 +127,28 @@ function updateSetupValidation() {
         hostMsg.classList.add('hidden');
     }
 
-    const typedName = nameInput.value.trim().toLowerCase();
     const nameMsg = document.getElementById('name-taken-msg');
     const targetRoom = selectedPlayerRoom || typedHostRoom;
     const targetData = allRoomsCache[targetRoom] || {};
-    const existingNames = [];
+    const existingOnlineNames = [];
 
-    if (targetData.hostName) existingNames.push(targetData.hostName.toLowerCase());
+    if (targetData.hostName) existingOnlineNames.push(targetData.hostName.toLowerCase());
     if (targetData.players) {
         Object.values(targetData.players).forEach(p => {
-            if (p.name) existingNames.push(p.name.toLowerCase());
+            // Segnala il nome come "già in uso" SOLO se il giocatore è attualmente online
+            if (p.name && p.online !== false) {
+                existingOnlineNames.push(p.name.toLowerCase());
+            }
         });
     }
 
-    if (typedName && existingNames.includes(typedName)) {
+    if (typedName && existingOnlineNames.includes(typedName)) {
         nameMsg.classList.remove('hidden');
     } else {
         nameMsg.classList.add('hidden');
     }
 }
+
 
 roomsSelect.addEventListener('change', updateSetupValidation);
 roomInput.addEventListener('input', updateSetupValidation);
