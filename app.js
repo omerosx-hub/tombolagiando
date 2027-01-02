@@ -435,12 +435,18 @@ window.startHost = async function() {
 
     createBoardUI();
 
-    onValue(ref(db, 'rooms/' + roomCode), (snapshot) => {
+    await set(ref(db, 'rooms/' + roomCode), { ... });
+	onValue(ref(db, 'rooms/' + roomCode), (snapshot) => {
         const data = snapshot.val() || {};
-        if (data.hostActive === false && drawn.length === 0) {
+        if (data.hostActive === false && drawnNumbers.length === 0) {
             location.reload();
             return;
         }
+        updateGlobalUI(data);
+        document.getElementById('host-last-num').innerText = data.last || '-';
+        updateBoardUI();
+    });
+
         updateGlobalUI(data);
         document.getElementById('host-last-num').innerText = data.last || '-';
         updateBoardUI();
