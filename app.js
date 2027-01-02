@@ -550,11 +550,11 @@ window.drawNumber = function() {
         hostActive: true
     });
 
-    speakText(newNum.toString(), false);
+speakText(newNum.toString(), false);
 };
 
 
- = async function() {
+window.resetGame = async function() {
     const ok = await showConfirmModal(
         "\uD83D\uDD04 Nuova Partita",
         "Vuoi davvero azzerare il tabellone e iniziare una nuova partita?",
@@ -565,6 +565,7 @@ window.drawNumber = function() {
     if (typeof stopAutoDraw === 'function') {
         stopAutoDraw(true);
     }
+
 
     myClaimedPrizes.clear();
     const price = parseFloat(document.getElementById('card-price').value) || 1.00;
