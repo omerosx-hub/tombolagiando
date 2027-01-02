@@ -411,10 +411,10 @@ window.startHost = async function() {
     myCards = buildHostBoardCards().slice(0, hostCardsCount);
 
     const hostRef = ref(db, 'rooms/' + roomCode + '/hostActive');
-    set(hostRef, true);
+    await set(hostRef, true);
     onDisconnect(hostRef).set(false);
 
-    set(ref(db, 'rooms/' + roomCode), {
+    await set(ref(db, 'rooms/' + roomCode), {
         hostActive: true,
         hostName: operatorName,
         cardPrice: price,
@@ -435,8 +435,7 @@ window.startHost = async function() {
 
     createBoardUI();
 
-    await set(ref(db, 'rooms/' + roomCode), { ... });
-	onValue(ref(db, 'rooms/' + roomCode), (snapshot) => {
+    onValue(ref(db, 'rooms/' + roomCode), (snapshot) => {
         const data = snapshot.val() || {};
         if (data.hostActive === false && drawnNumbers.length === 0) {
             location.reload();
@@ -446,12 +445,8 @@ window.startHost = async function() {
         document.getElementById('host-last-num').innerText = data.last || '-';
         updateBoardUI();
     });
-
-        updateGlobalUI(data);
-        document.getElementById('host-last-num').innerText = data.last || '-';
-        updateBoardUI();
-    });
 };
+
 
 
 window.releaseHost = function() {
