@@ -267,18 +267,6 @@ function renderFinalSummary(data, totalPot) {
     }
 }
 
-function getActiveTotalCards(data) {
-    let active = 6; // Le 6 cartelle del Tabellone
-    if (data && data.players) {
-        Object.values(data.players).forEach(p => {
-            if (p.online !== false) {
-                active += (parseInt(p.cards) || 0);
-            }
-        });
-    }
-    return active;
-}
-
 function updateGlobalUI(data) {
     roomState = data || {};
     drawnNumbers = roomState.drawn || [];
