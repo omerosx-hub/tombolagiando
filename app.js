@@ -441,8 +441,10 @@ window.startHost = async function() {
 };
 
 window.releaseHost = function() {
-    update(ref(db, 'rooms/' + roomCode), { hostActive: false });
-    location.reload();
+    if (confirm("Vuoi davvero CHIUDERE LA STANZA? Tutti i giocatori verranno scollegati e la partita terminerà.")) {
+        update(ref(db, 'rooms/' + roomCode), { hostActive: false });
+        location.reload();
+    }
 };
 
 function createBoardUI() {
@@ -513,12 +515,22 @@ window.resetGame = function() {
         myClaimedPrizes.clear();
         const price = parseFloat(document.getElementById('card-price').value) || 1.00;
 
+        // Mantiene nella nuova partita solo i giocatori attualmente online
+        const activePlayers = {};
+        if (roomState.players) {
+            Object.entries(roomState.players).forEach(([k, p]) => {
+                if (p.online !== false) {
+                    activePlayers[k] = p;
+                }
+            });
+        }
+
         set(ref(db, 'rooms/' + roomCode), {
             hostActive: true,
             hostName: operatorName,
             cardPrice: price,
-            totalCards: roomState.totalCards || 6,
-            players: roomState.players || {},
+            totalCards: getActiveTotalCards(roomState),
+            players: activePlayers,
             drawn: [],
             last: '-',
             claimed: {},
@@ -527,6 +539,7 @@ window.resetGame = function() {
         });
     }
 };
+
 
 
 
@@ -840,6 +853,8 @@ window.leaveGame = async function() {
         return showErrorMessage("La partita \u00E8 gi\u00E0 iniziata, non puoi pi\u00F9 uscire!");
     }
 
+    if (!confirm("Vuoi davvero uscire dalla stanza e annullare le tue cartelle?")) return;
+
     if (myPlayerKey && roomCode) {
         // Rimuove il giocatore dall'elenco quote del Tabellone
         await set(ref(db, `rooms/${roomCode}/players/${myPlayerKey}`), null);
@@ -849,10 +864,15 @@ window.leaveGame = async function() {
             const updated = (current || 0) - myPurchasedCardsCount;
             return updated < 6 ? 6 : updated;
         });
+
+        if (operatorName) {
+            localStorage.removeItem(`tombola_backup_${roomCode}_${operatorName.toLowerCase()}`);
+        }
     }
 
     location.reload();
 };
+
 
 
 function checkNumberInCards(num) {
