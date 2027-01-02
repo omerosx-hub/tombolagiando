@@ -162,6 +162,40 @@ function formatEuro(val) {
     return val.toFixed(2).replace('.', ',') + " \u20AC";
 }
 
+function calculatePrizesMap(totalPot, cardPrice) {
+    const unit = cardPrice > 0 ? cardPrice : 0.01;
+    const map = {};
+    let allocated = 0;
+
+    PRIZE_LEVELS.forEach(p => {
+        if (p.key !== 'tombola') {
+            const raw = totalPot * p.pct;
+            // Arrotonda per difetto al multiplo esatto del prezzo della cartella
+            const rounded = Math.floor((raw + 0.0001) / unit) * unit;
+            map[p.key] = Number(rounded.toFixed(2));
+            allocated += map[p.key];
+        }
+    });
+
+    // Tutti gli scarti vanno sulla Tombola (così la somma dei premi = 100% del montepremi)
+    map['tombola'] = Number(Math.max(0, totalPot - allocated).toFixed(2));
+    return map;
+}
+
+function getActiveTotalCards(data) {
+    let active = 6; // Le 6 cartelle del Tabellone sono sempre attive
+    if (data && data.players) {
+        Object.values(data.players).forEach(p => {
+            if (p.online !== false) {
+                active += (parseInt(p.cards) || 0);
+            }
+        });
+    }
+    return active;
+}
+
+
+
 function buildHostBoardCards() {
     let cards = [];
     for (let c = 0; c < 6; c++) {
@@ -190,6 +224,10 @@ function renderFinalSummary(data, totalPot) {
 
     summaryPanel.classList.remove('hidden');
     const events = data.events ? Object.values(data.events) : [];
+	
+	const price = parseFloat(data.cardPrice) || 0;
+    const prizesMap = calculatePrizesMap(totalPot, price);
+
 
     const byPrize = {};
     events.forEach(ev => {
@@ -202,7 +240,7 @@ function renderFinalSummary(data, totalPot) {
     PRIZE_LEVELS.forEach(p => {
         const list = byPrize[p.label] || [];
         if (list.length > 0) {
-            const prizeTotal = totalPot * p.pct;
+            const prizeTotal = prizesMap[p.key] || 0;
             const share = prizeTotal / list.length;
             list.forEach(ev => {
                 if (!winnersTotals[ev.player]) {
@@ -229,12 +267,25 @@ function renderFinalSummary(data, totalPot) {
     }
 }
 
+function getActiveTotalCards(data) {
+    let active = 6; // Le 6 cartelle del Tabellone
+    if (data && data.players) {
+        Object.values(data.players).forEach(p => {
+            if (p.online !== false) {
+                active += (parseInt(p.cards) || 0);
+            }
+        });
+    }
+    return active;
+}
+
 function updateGlobalUI(data) {
     roomState = data || {};
     drawnNumbers = roomState.drawn || [];
     const price = parseFloat(roomState.cardPrice) || 0;
-    const totalCards = parseInt(roomState.totalCards) || 0;
+    const totalCards = getActiveTotalCards(roomState);
     const totalPot = price * totalCards;
+    const prizesMap = calculatePrizesMap(totalPot, price);
     const claimed = roomState.claimed || {};
     const events = roomState.events ? Object.values(roomState.events) : [];
     const isGameOver = roomState.gameOver === true;
@@ -246,7 +297,7 @@ function updateGlobalUI(data) {
         document.getElementById('total-pot-display').innerText = formatEuro(totalPot);
 
         PRIZE_LEVELS.forEach(p => {
-            document.getElementById('val-' + p.key).innerText = formatEuro(totalPot * p.pct);
+            document.getElementById('val-' + p.key).innerText = formatEuro(prizesMap[p.key] || 0);
             const cardEl = document.getElementById('prize-card-' + p.key);
             if ((claimed[p.key] && claimed[p.key].turn < drawnNumbers.length) || isGameOver) {
                 cardEl.classList.add('won');
@@ -261,7 +312,7 @@ function updateGlobalUI(data) {
     const eventsBanner = document.getElementById('events-banner');
     if (events.length > 0) {
         eventsBanner.classList.remove('hidden');
-        eventsBanner.innerHTML = events.map(ev => `<div class="event-row">&#127942; <strong>${ev.player}</strong> ha fatto <strong>${ev.prize}</strong> sulla <strong>${ev.card}</strong> (${ev.amount})!</div>`).join('');
+        eventsBanner.innerHTML = events.map(ev => `<div class="event-row">🏆 <strong>${ev.player}</strong> ha fatto <strong>${ev.prize}</strong> sulla <strong>${ev.card}</strong> (${ev.amount})!</div>`).join('');
     } else {
         eventsBanner.classList.add('hidden');
         eventsBanner.innerHTML = '';
@@ -283,6 +334,7 @@ function updateGlobalUI(data) {
     }
 }
 
+
 function updateDebtsTable(data, price) {
     const tbody = document.getElementById('debts-list');
     if (!tbody) return;
@@ -296,13 +348,23 @@ function updateDebtsTable(data, price) {
     let totalPlayersDebt = 0;
     if (data.players) {
         Object.values(data.players).forEach(p => {
-            const debt = (p.cards || 0) * price;
+            const isOnline = p.online !== false;
+            const debt = isOnline ? (p.cards || 0) * price : 0;
             totalPlayersDebt += debt;
-            rowsHtml += `<tr>
-                <td>${p.name}</td>
-                <td>${p.cards}</td>
-                <td class="debt-amount">${formatEuro(debt)}</td>
-            </tr>`;
+
+            if (isOnline) {
+                rowsHtml += `<tr>
+                    <td>${p.name}</td>
+                    <td>${p.cards}</td>
+                    <td class="debt-amount">${formatEuro(debt)}</td>
+                </tr>`;
+            } else {
+                rowsHtml += `<tr style="opacity: 0.6; background: #fff3cd;">
+                    <td>${p.name} <span style="color:#856404; font-size:0.85em; font-weight:bold;">(Disconnesso)</span></td>
+                    <td>${p.cards}</td>
+                    <td class="debt-amount" style="color:#6c757d;">0,00 € (in pausa)</td>
+                </tr>`;
+            }
         });
     }
 
@@ -313,6 +375,7 @@ function updateDebtsTable(data, price) {
 
     tbody.innerHTML = rowsHtml;
 }
+
 
 window.startHost = async function() {
     operatorName = nameInput.value.trim();
@@ -631,33 +694,73 @@ window.startPlayer = async function() {
 
     const snap = await get(ref(db, 'rooms/' + roomCode));
     const existing = snap.val() || {};
-    const takenNames = [];
-    if (existing.hostName) takenNames.push(existing.hostName.toLowerCase());
-    if (existing.players) {
-        Object.values(existing.players).forEach(p => {
-            if (p.name) takenNames.push(p.name.toLowerCase());
-        });
+    const nameLower = operatorName.toLowerCase();
+
+    if (existing.hostName && existing.hostName.toLowerCase() === nameLower) {
+        return showErrorMessage("Questo nome \u00E8 usato dal Tabellone! Scegli un altro nome.", true);
     }
-    if (takenNames.includes(operatorName.toLowerCase())) {
-        return showErrorMessage("Questo nome \u00E8 gi\u00E0 presente nella stanza! Scegli un nome diverso.", true);
+
+    // Controlla se il giocatore era gi\u00E0 in partita ed \u00E8 caduto (per farlo rientrare)
+    let reconnectKey = null;
+    let reconnectData = null;
+    if (existing.players) {
+        for (const [k, p] of Object.entries(existing.players)) {
+            if (p.name && p.name.toLowerCase() === nameLower) {
+                if (p.online !== false) {
+                    return showErrorMessage("Questo nome \u00E8 gi\u00E0 connesso in partita!", true);
+                } else {
+                    reconnectKey = k;
+                    reconnectData = p;
+                }
+            }
+        }
+    }
+
+    // Blocca i nuovi ingressi a partita iniziata, ma permette il rientro a chi era caduto
+    const alreadyStarted = (existing.drawn && existing.drawn.length > 0) || (existing.last && existing.last !== '-');
+    if (alreadyStarted && !reconnectKey) {
+        return showErrorMessage("Partita gi\u00E0 iniziata! Puoi entrare solo se stai rientrando con il tuo nome.", true);
     }
 
     isHostUser = false;
-    const playerRef = push(ref(db, 'rooms/' + roomCode + '/players'));
-    myPlayerKey = playerRef.key;
-    myPurchasedCardsCount = count;
-    set(playerRef, { name: operatorName, cards: count });
+    let playerRef;
+    const storageKey = `tombola_backup_${roomCode}_${nameLower}`;
 
-    runTransaction(ref(db, 'rooms/' + roomCode + '/totalCards'), (current) => {
-        return (current || 0) + count;
-    });
+    if (reconnectKey) {
+        // RIENTRO DOPO DISCONNESSIONE
+        myPlayerKey = reconnectKey;
+        myPurchasedCardsCount = reconnectData.cards || count;
+        playerRef = ref(db, 'rooms/' + roomCode + '/players/' + myPlayerKey);
+        await update(playerRef, { online: true });
+    } else {
+        // NUOVO INGRESSO
+        playerRef = push(ref(db, 'rooms/' + roomCode + '/players'));
+        myPlayerKey = playerRef.key;
+        myPurchasedCardsCount = count;
+        await set(playerRef, { name: operatorName, cards: count, online: true });
+        localStorage.removeItem(storageKey);
+
+        runTransaction(ref(db, 'rooms/' + roomCode + '/totalCards'), (current) => {
+            return (current || 0) + count;
+        });
+    }
+
+    // Avvisa Firebase se il giocatore perde la connessione
+    onDisconnect(playerRef).update({ online: false });
 
     document.getElementById('setup-screen').classList.add('hidden');
     document.getElementById('player-screen').classList.remove('hidden');
     document.getElementById('display-name').innerText = operatorName;
     document.getElementById('display-room').innerText = roomCode;
 
-    window.generateAllCards();
+    // Ripristina le vecchie cartelle se salvate sul dispositivo, altrimenti le genera
+    const savedBackup = localStorage.getItem(storageKey);
+    if (reconnectKey && savedBackup) {
+        restoreCardsFromBackup(JSON.parse(savedBackup));
+    } else {
+        window.generateAllCards();
+        saveCardsBackup(storageKey);
+    }
     window.toggleHintsVisibility();
 
     let previousLast = null;
@@ -668,6 +771,7 @@ window.startPlayer = async function() {
 
         // Se il Tabellone chiude la stanza, riporta il giocatore alla schermata iniziale
         if (data.hostActive === false) {
+            localStorage.removeItem(storageKey);
             location.reload();
             return;
         }
@@ -683,11 +787,18 @@ window.startPlayer = async function() {
             myClaimedPrizes.clear();
             previousLast = null;
             window.generateAllCards();
+            saveCardsBackup(storageKey);
             const alertBox = document.getElementById('number-alert');
             if (alertBox) {
                 alertBox.className = 'alert-box';
                 alertBox.innerText = "Nuova partita iniziata dal Tabellone! Cartelle azzerate.";
             }
+        }
+
+        // Segna automaticamente tutti i numeri gi\u00E0 usciti (fondamentale al rientro)
+        if (drawn.length > 0) {
+            syncMissedNumbersOnCards(drawn);
+            saveCardsBackup(storageKey);
         }
 
         updateGlobalUI(data);
@@ -712,6 +823,7 @@ window.startPlayer = async function() {
         }
     });
 };
+
 
 
 
@@ -984,8 +1096,10 @@ window.claimPrize = function() {
     myClaimedPrizes.add(prize.key);
 
     const price = parseFloat(roomState.cardPrice) || 0;
-    const totalCards = parseInt(roomState.totalCards) || 0;
-    const amountStr = formatEuro(price * totalCards * prize.pct);
+    const totalCards = getActiveTotalCards(roomState);
+    const prizesMap = calculatePrizesMap(price * totalCards, price);
+    const amountStr = formatEuro(prizesMap[prize.key] || 0);
+
     const currentTurn = drawnNumbers.length;
 
     update(ref(db, 'rooms/' + roomCode + '/claimed/' + prize.key), {
@@ -1013,4 +1127,46 @@ window.claimPrize = function() {
     else evaluateMyCardsForClaim();
 };
 
+
+function saveCardsBackup(storageKey) {
+    if (!storageKey || !myCards || myCards.length === 0) return;
+    const serializable = myCards.map(c => ({
+        id: c.id,
+        rows: c.rows,
+        marked: Array.from(c.marked)
+    }));
+    localStorage.setItem(storageKey, JSON.stringify(serializable));
+}
+
+function restoreCardsFromBackup(savedList) {
+    const container = document.getElementById('player-cards-container');
+    container.innerHTML = '';
+    myCards = [];
+    savedList.forEach(item => {
+        const cardObj = renderCardGridUI(container, item.id, item.rows);
+        myCards.push(cardObj);
+    });
+}
+
+function syncMissedNumbersOnCards(drawnList) {
+    if (!Array.isArray(drawnList) || drawnList.length === 0) return;
+    const drawnSet = new Set(drawnList.map(Number));
+    const cardWrappers = document.querySelectorAll('#player-cards-container .single-card-wrapper');
+
+    myCards.forEach((card, cIdx) => {
+        const cells = cardWrappers[cIdx] ? cardWrappers[cIdx].querySelectorAll('.card-cell') : [];
+        let cellPointer = 0;
+        for (let r = 0; r < 3; r++) {
+            for (let c = 0; c < 9; c++) {
+                const val = card.rows[r][c];
+                const cellEl = cells[cellPointer++];
+                if (val !== 0 && drawnSet.has(val) && !card.marked.has(val)) {
+                    card.marked.add(val);
+                    if (cellEl) cellEl.classList.add('marked');
+                }
+            }
+        }
+    });
+    evaluateMyCardsForClaim();
+}
 
