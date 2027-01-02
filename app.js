@@ -1318,3 +1318,49 @@ function showConfirmModal(title, message, okLabel = "Conferma", isDanger = false
         cancelBtn.onclick = () => cleanup(false);
     });
 }
+
+window.openMicroBoardModal = function() {
+    renderMicroBoard();
+    const modal = document.getElementById('micro-board-modal');
+    if (modal) modal.classList.remove('hidden');
+};
+
+window.closeMicroBoardModal = function() {
+    const modal = document.getElementById('micro-board-modal');
+    if (modal) modal.classList.add('hidden');
+};
+
+function renderMicroBoard() {
+    const grid = document.getElementById('micro-board-grid');
+    if (!grid) return;
+
+    const drawnSet = new Set((drawnNumbers || []).map(Number));
+    const lastNum = drawnNumbers.length > 0 ? Number(drawnNumbers[drawnNumbers.length - 1]) : null;
+
+    const countEl = document.getElementById('micro-drawn-count');
+    const lastEl = document.getElementById('micro-last-num');
+    if (countEl) countEl.innerText = drawnSet.size;
+    if (lastEl) lastEl.innerText = lastNum || '-';
+
+    let html = '';
+    for (let n = 1; n <= 90; n++) {
+        const isDrawn = drawnSet.has(n);
+        const isLast = n === lastNum;
+        let bg = '#f8f9fa';
+        let color = '#adb5bd';
+        let border = '1px solid #dee2e6';
+
+        if (isLast) {
+            bg = '#ffc107';
+            color = '#000';
+            border = '1px solid #d39e00';
+        } else if (isDrawn) {
+            bg = '#d90429';
+            color = '#fff';
+            border = '1px solid #b00320';
+        }
+
+        html += `<div style="aspect-ratio:1/1; display:flex; align-items:center; justify-content:center; border-radius:4px; font-size:0.8rem; font-weight:bold; background:${bg}; color:${color}; border:${border};">${n}</div>`;
+    }
+    grid.innerHTML = html;
+}
