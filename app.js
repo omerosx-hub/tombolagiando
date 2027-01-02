@@ -1305,10 +1305,10 @@ function showConfirmModal(title, message, okLabel = "Conferma", isDanger = false
         okBtn.innerText = okLabel;
         okBtn.style.backgroundColor = isDanger ? '#dc3545' : '';
 
-        modal.classList.remove('hidden');
+        modal.style.display = 'flex';
 
         const cleanup = (result) => {
-            modal.classList.add('hidden');
+            modal.style.display = 'none';
             okBtn.onclick = null;
             cancelBtn.onclick = null;
             resolve(result);
@@ -1322,13 +1322,15 @@ function showConfirmModal(title, message, okLabel = "Conferma", isDanger = false
 window.openMicroBoardModal = function() {
     renderMicroBoard();
     const modal = document.getElementById('micro-board-modal');
-    if (modal) modal.classList.remove('hidden');
+    if (modal) modal.style.display = 'flex';
 };
 
 window.closeMicroBoardModal = function() {
     const modal = document.getElementById('micro-board-modal');
-    if (modal) modal.classList.add('hidden');
+    if (modal) modal.style.display = 'none';
 };
+
+
 
 function renderMicroBoard() {
     const grid = document.getElementById('micro-board-grid');
