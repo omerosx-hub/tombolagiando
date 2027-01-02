@@ -296,6 +296,10 @@ function updateGlobalUI(data) {
     const events = roomState.events ? Object.values(roomState.events) : [];
     const isGameOver = roomState.gameOver === true;
 
+    if (isGameOver && typeof stopAutoDraw === 'function') {
+        stopAutoDraw(true);
+    }
+
     const prizesPanel = document.getElementById('prizes-panel');
     if (drawnNumbers.length > 0 && price > 0) {
         prizesPanel.classList.remove('hidden');
@@ -318,7 +322,7 @@ function updateGlobalUI(data) {
     const eventsBanner = document.getElementById('events-banner');
     if (events.length > 0) {
         eventsBanner.classList.remove('hidden');
-        eventsBanner.innerHTML = events.map(ev => `<div class="event-row">🏆 <strong>${ev.player}</strong> ha fatto <strong>${ev.prize}</strong> sulla <strong>${ev.card}</strong> (${ev.amount})!</div>`).join('');
+        eventsBanner.innerHTML = events.map(ev => `<div class="event-row">\uD83C\uDFC6 <strong>${ev.player}</strong> ha fatto <strong>${ev.prize}</strong> sulla <strong>${ev.card}</strong> (${ev.amount})!</div>`).join('');
     } else {
         eventsBanner.classList.add('hidden');
         eventsBanner.innerHTML = '';
@@ -326,10 +330,14 @@ function updateGlobalUI(data) {
 
     renderFinalSummary(roomState, totalPot);
 
+    if (typeof renderMicroBoard === 'function') {
+        renderMicroBoard();
+    }
+
     const drawBtn = document.getElementById('draw-btn');
     if (drawBtn) {
         drawBtn.disabled = isGameOver;
-        drawBtn.innerText = isGameOver ? "Partita Terminata (Tombola!)" : "Estrai Numero";
+        drawBtn.innerText = isGameOver ? "Partita Terminata (Tombola!)" : "\uD83C\uDFB1 Estrai Numero";
     }
 
     if (isHostUser) {
@@ -339,6 +347,8 @@ function updateGlobalUI(data) {
         evaluateMyCardsForClaim();
     }
 }
+
+
 
 
 function updateDebtsTable(data, price) {
@@ -449,11 +459,21 @@ window.startHost = async function() {
 
 
 
-window.releaseHost = function() {
-    if (confirm("Vuoi davvero CHIUDERE LA STANZA? Tutti i giocatori verranno scollegati e la partita terminerà.")) {
-        update(ref(db, 'rooms/' + roomCode), { hostActive: false });
-        location.reload();
+window.releaseHost = async function() {
+    const ok = await showConfirmModal(
+        "\uD83D\uDEAA Chiudi Stanza",
+        "Vuoi davvero chiudere la stanza? Tutti i giocatori verranno scollegati.",
+        "Chiudi Stanza",
+        true
+    );
+    if (!ok) return;
+
+    if (typeof stopAutoDraw === 'function') {
+        stopAutoDraw(true);
     }
+
+    update(ref(db, 'rooms/' + roomCode), { hostActive: false });
+    location.reload();
 };
 
 function createBoardUI() {
@@ -533,38 +553,48 @@ window.drawNumber = function() {
     speakText(newNum.toString(), false);
 };
 
-window.resetGame = function() {
-    if (confirm("Vuoi davvero azzerare il tabellone e iniziare una nuova partita?")) {
-        myClaimedPrizes.clear();
-        const price = parseFloat(document.getElementById('card-price').value) || 1.00;
-        const currentHostCards = roomState.hostCards !== undefined ? (parseInt(roomState.hostCards) || 0) : 6;
 
-        myCards = buildHostBoardCards().slice(0, currentHostCards);
+ = async function() {
+    const ok = await showConfirmModal(
+        "\uD83D\uDD04 Nuova Partita",
+        "Vuoi davvero azzerare il tabellone e iniziare una nuova partita?",
+        "Inizia Nuova Partita"
+    );
+    if (!ok) return;
 
-        // Mantiene nella nuova partita solo i giocatori attualmente online
-        const activePlayers = {};
-        if (roomState.players) {
-            Object.entries(roomState.players).forEach(([k, p]) => {
-                if (p.online !== false) {
-                    activePlayers[k] = p;
-                }
-            });
-        }
+    if (typeof stopAutoDraw === 'function') {
+        stopAutoDraw(true);
+    }
 
-        set(ref(db, 'rooms/' + roomCode), {
-            hostActive: true,
-            hostName: operatorName,
-            cardPrice: price,
-            hostCards: currentHostCards,
-            totalCards: getActiveTotalCards(roomState),
-            players: activePlayers,
-            drawn: [],
-            last: '-',
-            claimed: {},
-            events: {},
-            gameOver: false
+    myClaimedPrizes.clear();
+    const price = parseFloat(document.getElementById('card-price').value) || 1.00;
+    const currentHostCards = roomState.hostCards !== undefined ? (parseInt(roomState.hostCards) || 0) : 6;
+
+    myCards = buildHostBoardCards().slice(0, currentHostCards);
+
+    // Mantiene nella nuova partita solo i giocatori attualmente online
+    const activePlayers = {};
+    if (roomState.players) {
+        Object.entries(roomState.players).forEach(([k, p]) => {
+            if (p.online !== false) {
+                activePlayers[k] = p;
+            }
         });
     }
+
+    set(ref(db, 'rooms/' + roomCode), {
+        hostActive: true,
+        hostName: operatorName,
+        cardPrice: price,
+        hostCards: currentHostCards,
+        totalCards: getActiveTotalCards(roomState),
+        players: activePlayers,
+        drawn: [],
+        last: '-',
+        claimed: {},
+        events: {},
+        gameOver: false
+    });
 };
 
 
@@ -885,7 +915,13 @@ window.leaveGame = async function() {
         return showErrorMessage("La partita \u00E8 gi\u00E0 iniziata, non puoi pi\u00F9 uscire!");
     }
 
-    if (!confirm("Vuoi davvero uscire dalla stanza e annullare le tue cartelle?")) return;
+    const ok = await showConfirmModal(
+        "\uD83D\uDEAA Esci dalla Stanza",
+        "Vuoi davvero uscire dalla stanza e annullare le tue cartelle?",
+        "Esci",
+        true
+    );
+    if (!ok) return;
 
     if (myPlayerKey && roomCode) {
         const minHostCards = (roomState && roomState.hostCards !== undefined)
@@ -908,6 +944,7 @@ window.leaveGame = async function() {
 
     location.reload();
 };
+
 
 
 
@@ -1254,3 +1291,29 @@ function syncMissedNumbersOnCards(drawnList) {
     evaluateMyCardsForClaim();
 }
 
+function showConfirmModal(title, message, okLabel = "Conferma", isDanger = false) {
+    return new Promise((resolve) => {
+        const modal = document.getElementById('custom-confirm-modal');
+        const titleEl = document.getElementById('confirm-modal-title');
+        const textEl = document.getElementById('confirm-modal-text');
+        const okBtn = document.getElementById('confirm-modal-ok');
+        const cancelBtn = document.getElementById('confirm-modal-cancel');
+
+        titleEl.innerText = title;
+        textEl.innerText = message;
+        okBtn.innerText = okLabel;
+        okBtn.style.backgroundColor = isDanger ? '#dc3545' : '';
+
+        modal.classList.remove('hidden');
+
+        const cleanup = (result) => {
+            modal.classList.add('hidden');
+            okBtn.onclick = null;
+            cancelBtn.onclick = null;
+            resolve(result);
+        };
+
+        okBtn.onclick = () => cleanup(true);
+        cancelBtn.onclick = () => cleanup(false);
+    });
+}

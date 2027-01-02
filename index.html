@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Tombola Online Sincronizzata</title>
-    <link rel="stylesheet" href="style.css?v=25">
+    <link rel="stylesheet" href="style.css?v=26">
 </head>
 <body>
 		<h1 class="app-title" style="display:flex; align-items:center; justify-content:center; gap:12px;">
@@ -107,29 +107,49 @@
         <!-- Schermata Tabellone (Host) -->
         <div id="host-screen" class="hidden">
             <div class="player-header">
-                <div>Banco: <strong id="host-display-name"></strong></div>
-                <div>Stanza: <strong id="host-display-room"></strong></div>
+                <div>&#127922; Banco: <strong id="host-display-name"></strong></div>
+                <div>&#127968; Stanza: <strong id="host-display-room"></strong></div>
             </div>
 
             <div class="controls">
                 <div class="last-number-box">
-                    <span>Ultimo estratto:</span>
+                    <span>&#127919; Ultimo estratto:</span>
                     <div id="host-last-num">-</div>
                 </div>
                 <div class="action-buttons">
-                    <button onclick="drawNumber()" id="draw-btn" class="btn primary big">Estrai Numero</button>
+                    <button onclick="drawNumber()" id="draw-btn" class="btn primary big">&#127921; Estrai Numero</button>
+
+                    <!-- Selettore Autoestrazione con Cerchietto Timer -->
+                    <div class="auto-draw-box" style="display:flex; align-items:center; justify-content:center; gap:10px; margin:8px 0; flex-wrap:wrap;">
+                        <label for="auto-draw-select" style="font-weight:bold; font-size:0.95rem;">&#9201;&#65039; Autoestrazione:</label>
+                        <select id="auto-draw-select" onchange="toggleAutoDraw()" style="padding:6px 10px; border-radius:8px; border:1px solid #ccc; font-weight:bold;">
+                            <option value="0" selected>&#9995; Spenta (Manuale)</option>
+                            <option value="5">&#9201;&#65039; 5 sec</option>
+                            <option value="10">&#9201;&#65039; 10 sec</option>
+                            <option value="15">&#9201;&#65039; 15 sec</option>
+                        </select>
+
+                        <div id="auto-timer-wrapper" class="hidden" style="position:relative; width:42px; height:42px; display:inline-flex; align-items:center; justify-content:center;">
+                            <svg width="42" height="42" style="transform: rotate(-90deg);">
+                                <circle cx="21" cy="21" r="17" stroke="#e9ecef" stroke-width="4" fill="none"></circle>
+                                <circle id="auto-timer-circle" cx="21" cy="21" r="17" stroke="#d90429" stroke-width="4" fill="none" stroke-dasharray="106.81" stroke-dashoffset="0" style="transition: stroke-dashoffset 0.1s linear;"></circle>
+                            </svg>
+                            <span id="auto-timer-text" style="position:absolute; font-size:0.8rem; font-weight:bold; color:#212529;">5</span>
+                        </div>
+                    </div>
+
                     <label class="voice-toggle">
-                        <input type="checkbox" id="voice-enabled" checked> Voce attiva
+                        <input type="checkbox" id="voice-enabled" checked> &#128266; Voce attiva
                     </label>
                     <div class="host-sub-buttons">
-                        <button onclick="resetGame()" class="btn danger">Nuova Partita</button>
-                        <button onclick="releaseHost()" class="btn danger">Chiudi Stanza</button>
+                        <button onclick="resetGame()" class="btn danger">&#128260; Nuova Partita</button>
+                        <button onclick="releaseHost()" class="btn danger">&#128682; Chiudi Stanza</button>
                     </div>
                 </div>
             </div>
 
             <div id="host-claim-bar" class="claim-bar hidden">
-                <button id="host-claim-btn" onclick="claimPrize()" class="btn claim-btn">Dichiara Vincita!</button>
+                <button id="host-claim-btn" onclick="claimPrize()" class="btn claim-btn">&#127942; Dichiara Vincita!</button>
             </div>
 
             <div id="board" class="board-grid"></div>
@@ -149,36 +169,53 @@
             </div>
         </div>
 
+
         <!-- Schermata Giocatore (Cartelle) -->
         <div id="player-screen" class="hidden">
             <div class="player-header">
-                <div>Giocatore: <strong id="display-name"></strong></div>
-                <div>Stanza: <strong id="display-room"></strong></div>
-                <div class="last-number-mini">Uscito: <strong id="player-last-num">-</strong></div>
+                <div>&#127918; Giocatore: <strong id="display-name"></strong></div>
+                <div>&#127968; Stanza: <strong id="display-room"></strong></div>
+                <div class="last-number-mini">&#127919; Uscito: <strong id="player-last-num">-</strong></div>
                 <label class="voice-toggle">
-                    <input type="checkbox" id="player-voice-enabled" checked> Voce
+                    <input type="checkbox" id="player-voice-enabled" checked> &#128266; Voce
                 </label>
                 <label class="voice-toggle">
-                    <input type="checkbox" id="player-hints-enabled" checked onchange="toggleHintsVisibility()"> Suggerimenti
+                    <input type="checkbox" id="player-hints-enabled" checked onchange="toggleHintsVisibility()"> &#128161; Suggerimenti
                 </label>
             </div>
 
             <div id="number-alert" class="alert-box">In attesa del primo numero...</div>
-			<div id="error-toast" class="error-toast hidden"></div>
+            <div id="error-toast" class="error-toast hidden"></div>
 
             <div id="player-claim-bar" class="claim-bar hidden">
-                <button id="player-claim-btn" onclick="claimPrize()" class="btn claim-btn">Dichiara Vincita!</button>
+                <button id="player-claim-btn" onclick="claimPrize()" class="btn claim-btn">&#127942; Dichiara Vincita!</button>
+            </div>
+
+            <div style="text-align:center; margin: 10px 0;">
+                <button id="view-drawn-btn" onclick="openMicroBoardModal()" class="btn secondary" style="max-width:400px;">&#128290; Vedi numeri usciti</button>
             </div>
 
             <p class="hint">Tocca i numeri usciti sulle tue cartelle per segnarli e premi il tasto per dichiarare il premio!</p>
             <div id="player-cards-container" class="cards-grid"></div>
-            <button id="change-cards-btn" onclick="generateAllCards()" class="btn secondary">Cambia tutte le Cartelle</button>
-            <button id="leave-game-btn" onclick="leaveGame()" class="btn danger" style="margin-top:10px; max-width:400px;">Esci dalla partita</button>
-		
+            <button id="change-cards-btn" onclick="generateAllCards()" class="btn secondary">&#128260; Cambia tutte le Cartelle</button>
+            <button id="leave-game-btn" onclick="leaveGame()" class="btn danger" style="margin-top:10px; max-width:400px;">&#128682; Esci dalla partita</button>
         </div>
 
     </div>
 
-    <script type="module" src="app.js?v=25"></script>
+
+	<!-- Finestra di conferma personalizzata -->
+	<div id="custom-confirm-modal" class="hidden" style="position:fixed; inset:0; background:rgba(0,0,0,0.6); display:flex; align-items:center; justify-content:center; z-index:9999; padding:16px;">
+		<div style="background:#fff; border-radius:12px; max-width:380px; width:100%; padding:22px; box-shadow:0 10px 25px rgba(0,0,0,0.25); text-align:center;">
+			<h3 id="confirm-modal-title" style="margin:0 0 10px; color:#212529; font-size:1.25rem;">Conferma azione</h3>
+			<p id="confirm-modal-text" style="margin:0 0 20px; color:#495057; font-size:1rem; line-height:1.4;"></p>
+			<div style="display:flex; gap:10px; justify-content:center;">
+				<button id="confirm-modal-cancel" class="btn" style="flex:1; background:#e9ecef; color:#212529; border:none; padding:10px; border-radius:8px; font-weight:bold; cursor:pointer;">Annulla</button>
+				<button id="confirm-modal-ok" class="btn primary" style="flex:1; padding:10px; border-radius:8px; font-weight:bold; cursor:pointer;">Conferma</button>
+			</div>
+		</div>
+	</div>
+
+    <script type="module" src="app.js?v=26"></script>
 </body>
 </html>
