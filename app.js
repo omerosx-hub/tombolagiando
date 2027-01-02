@@ -753,6 +753,7 @@ window.startPlayer = async function() {
 
     let previousLast = null;
     let hadDrawnNumbers = false;
+    let needsReconnectSync = Boolean(reconnectKey);
 
     onValue(ref(db, 'rooms/' + roomCode), (snapshot) => {
         const data = snapshot.val() || {};
@@ -783,10 +784,11 @@ window.startPlayer = async function() {
             }
         }
 
-        // Segna automaticamente tutti i numeri gi\u00E0 usciti (fondamentale al rientro)
-        if (drawn.length > 0) {
+        // Segna i numeri usciti SOLO UNA VOLTA al rientro dopo una disconnessione
+        if (needsReconnectSync && drawn.length > 0) {
             syncMissedNumbersOnCards(drawn);
             saveCardsBackup(storageKey);
+            needsReconnectSync = false;
         }
 
         updateGlobalUI(data);
@@ -811,6 +813,7 @@ window.startPlayer = async function() {
         }
     });
 };
+
 
 
 
@@ -967,6 +970,10 @@ function renderCardGridUI(container, cardNumber, grid) {
                     cell.classList.add('marked');
                     markedSet.add(val);
                     evaluateMyCardsForClaim();
+
+                    if (roomCode && operatorName) {
+                        saveCardsBackup(`tombola_backup_${roomCode}_${operatorName.toLowerCase()}`);
+                    }
                 };
             }
             cardGrid.appendChild(cell);
@@ -1132,9 +1139,24 @@ function restoreCardsFromBackup(savedList) {
     myCards = [];
     savedList.forEach(item => {
         const cardObj = renderCardGridUI(container, item.id, item.rows);
+        if (Array.isArray(item.marked)) {
+            const cells = container.lastElementChild.querySelectorAll('.card-cell');
+            let cellPointer = 0;
+            for (let r = 0; r < 3; r++) {
+                for (let c = 0; c < 9; c++) {
+                    const val = item.rows[r][c];
+                    const cellEl = cells[cellPointer++];
+                    if (val !== 0 && item.marked.includes(val)) {
+                        cardObj.marked.add(val);
+                        if (cellEl) cellEl.classList.add('marked');
+                    }
+                }
+            }
+        }
         myCards.push(cardObj);
     });
 }
+
 
 function syncMissedNumbersOnCards(drawnList) {
     if (!Array.isArray(drawnList) || drawnList.length === 0) return;
